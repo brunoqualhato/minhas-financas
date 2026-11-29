@@ -1,5 +1,6 @@
 import asyncio
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
@@ -9,6 +10,7 @@ from .config import settings
 from .db import SessionLocal, utcnow
 from .models import AlertRule, Asset, AuditLog, CorporateAction, Owner, TelegramLink, TreasuryRate
 from .services.alerts import latest_quote
+from .services.notification_messages import date_label, local_time, money, number, short_text, unit_amount
 from .services.reports import build_report
 from .services.settings import get_app_setting
 
@@ -45,6 +47,18 @@ def link_account(token, chat_id, username):
         return True
 
 
+def rule_label(rule):
+    labels = {"automatic": "Perfil automático", "price_above": "Preço acima de",
+              "price_below": "Preço abaixo de", "change_up": "Alta diária de",
+              "change_down": "Queda diária de", "abnormal": "Oscilação de",
+              "high_52w": "Máxima de 52 semanas", "low_52w": "Mínima de 52 semanas"}
+    label = labels.get(rule.kind, "Regra")
+    if rule.kind in ("high_52w", "low_52w"):
+        return label
+    suffix = "" if rule.kind.startswith("price") else "%"
+    return f"{label} {number(rule.threshold)}{suffix}"
+
+
 def command_response(chat_id, text):
     with SessionLocal() as db:
         owner = db.scalar(select(Owner).where(Owner.chat_id == str(chat_id)))
@@ -53,7 +67,7 @@ def command_response(chat_id, text):
         parts = text.strip().split()
         command = parts[0].split("@")[0].lower().lstrip("/") if parts else "ajuda"
         if command in ("carteira", "resumo", "atualizacao"):
-            return build_report(db)
+            return build_report(db, compact=True)
         if command == "cotacao":
             if len(parts) != 2:
                 return "Use /cotacao PETR4. Cadastre o ativo no painel primeiro."
@@ -63,37 +77,39 @@ def command_response(chat_id, text):
                 return "Ativo não acompanhado ou ainda sem cotação. Confira o painel e o status da fonte de dados."
             delayed = utcnow() - quote.quoted_at.replace(tzinfo=utcnow().tzinfo) > timedelta(minutes=15)
             return (
-                f"📈 {asset.ticker}\nCotação: {quote.currency} {quote.price:.2f}\nVariação: {quote.change_pct:+.2f}%\n"
-                f"Horário da fonte: {quote.quoted_at.isoformat()}\nFonte: {quote.source}"
+                f"📈 {asset.ticker}\n\n{money(quote.price, quote.currency)} · dia {number(quote.change_pct, signed=True)}%\n"
+                f"{local_time(db, quote.quoted_at)} · {quote.source}"
                 + ("\n⚠ Cotação atrasada" if delayed else "")
             )
         if command == "proventos":
             rows = db.scalars(
                 select(CorporateAction)
                 .where(
-                    CorporateAction.status == "confirmed", CorporateAction.ticker.in_(select(Asset.ticker))
+                    CorporateAction.status == "confirmed",
+                    CorporateAction.payment_date >= utcnow().astimezone(ZoneInfo(owner.timezone)).date(),
+                    CorporateAction.ticker.in_(select(Asset.ticker).where(Asset.quantity > 0))
                 )
-                .order_by(CorporateAction.payment_date.desc())
+                .order_by(CorporateAction.payment_date, CorporateAction.ticker)
                 .limit(12)
             ).all()
-            return "💰 Proventos\n" + (
-                "\n".join(f"{r.ticker} · {r.kind} · {r.amount} · pagamento {r.payment_date}" for r in rows)
-                or "Nenhum evento coletado."
-            )
+            return "💰 Próximos proventos\n\n" + (
+                "\n".join(f"• {r.ticker} · {date_label(r.payment_date)}\n  {r.kind} · {unit_amount(r.amount)}" for r in rows)
+                or "Nenhum pagamento futuro coletado para suas posições."
+            ) + "\n\nElegibilidade não verificada. Todos os eventos no painel."
         if command == "tesouro":
             rows = db.scalars(
                 select(TreasuryRate).order_by(TreasuryRate.observed_on.desc(), TreasuryRate.title).limit(15)
             ).all()
-            return "🏛 Tesouro Direto · taxas diárias, não tempo real\n" + (
-                "\n".join(f"{r.title}: {r.rate:.2f}% · {r.observed_on}" for r in rows)
+            return "🏛 Tesouro Direto\nTaxas diárias; sem atualização em tempo real.\n\n" + (
+                "\n".join(f"• {r.title}: {number(r.rate)}%\n  Data-base: {date_label(r.observed_on)}" for r in rows)
                 or "Taxas ainda não coletadas."
             )
         if command == "alertas":
             rows = db.execute(
                 select(AlertRule, Asset.ticker).join(Asset).where(AlertRule.enabled.is_(True))
             ).all()
-            return "🔔 Alertas ativos\n" + (
-                "\n".join(f"{ticker}: {r.kind} · {r.threshold:g}" for r, ticker in rows)
+            return "🔔 Alertas ativos\n\n" + (
+                "\n".join(f"• {ticker}: {rule_label(r)}" for r, ticker in rows)
                 or "Configure sua primeira regra no painel."
             )
         if command in ("pausar", "retomar", "sair"):
@@ -108,7 +124,10 @@ def command_response(chat_id, text):
                 "retomar": "Alertas reativados.",
                 "sair": "Telegram desvinculado. Seus ativos continuam salvos no painel.",
             }[command]
-        return "Comandos: /carteira · /cotacao PETR4 · /proventos · /tesouro · /resumo · /alertas · /pausar · /retomar · /sair"
+        return ("🤖 Menu\n\n/resumo — visão geral da carteira\n/carteira — resumo da carteira"
+                "\n/cotacao PETR4 — preço de um ativo\n/proventos — próximos pagamentos"
+                "\n/tesouro — taxas diárias\n/alertas — regras ativas\n\n/pausar — pausar avisos"
+                "\n/retomar — reativar avisos\n/sair — desvincular Telegram")
 
 
 @dispatcher.message(CommandStart())
@@ -135,7 +154,7 @@ async def callback(query: CallbackQuery):
     await query.answer()
     if query.message and query.message.chat.type == "private":
         text = await asyncio.to_thread(command_response, query.message.chat.id, f"/{query.data}")
-        await query.message.answer(text[:4000], reply_markup=MENU)
+        await query.message.answer(short_text(text), reply_markup=MENU)
 
 
 @dispatcher.message(F.text)
@@ -143,7 +162,7 @@ async def commands(message: Message):
     if message.chat.type != "private":
         return
     text = await asyncio.to_thread(command_response, message.chat.id, message.text)
-    await message.answer(text[:4000], reply_markup=MENU)
+    await message.answer(short_text(text), reply_markup=MENU)
 
 
 async def main():

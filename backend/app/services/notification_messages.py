@@ -3,11 +3,12 @@ from datetime import timedelta
 from decimal import Decimal
 import re
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
 from ..db import aware, utcnow
-from ..models import Asset, Document, Quote
+from ..models import Asset, Document, Owner, Quote
 
 
 ASSET_LABELS = {"acao": "Ação", "fii": "FII", "etf": "ETF", "bdr": "BDR", "cripto": "Cripto",
@@ -23,6 +24,31 @@ def money(value, currency="BRL", signed=False):
     return f"{'R$' if currency == 'BRL' else currency} {number(value, signed=signed)}"
 
 
+def local_time(db, value):
+    owner = db.scalar(select(Owner))
+    zone = ZoneInfo(owner.timezone if owner else "America/Sao_Paulo")
+    local = aware(value).astimezone(zone)
+    offset = local.strftime("%z")
+    return f"{local:%d/%m/%Y %H:%M} (UTC{offset[:3]}:{offset[3:]})"
+
+
+def date_label(value):
+    return value.strftime("%d/%m/%Y") if value else "não informada"
+
+
+def unit_amount(value):
+    if value is None:
+        return "valor não informado"
+    return f"R$ {number(value, 8).rstrip('0').rstrip(',')} por unidade"
+
+
+def short_text(text, limit=3800):
+    clipped = text.encode("utf-16-le")[:limit * 2].decode("utf-16-le", errors="ignore")
+    if clipped != text:
+        clipped = clipped.rsplit("\n", 1)[0] + "\n… Conteúdo completo no painel."
+    return clipped
+
+
 def asset_context(db, asset, quote=None):
     from .portfolio import portfolio_snapshot
 
@@ -32,18 +58,17 @@ def asset_context(db, asset, quote=None):
     if not quote:
         return "\n".join(lines + ["Cotação indisponível; posição não avaliada."])
     lines += [f"💵 Valor do ativo: {money(quote.price, quote.currency)} · dia {number(quote.change_pct, signed=True)}%",
-              f"Cotação de {aware(quote.quoted_at):%d/%m/%Y %H:%M} UTC · Fonte: {quote.source}"]
+              f"{local_time(db, quote.quoted_at)} · Fonte: {quote.source}"]
     if utcnow() - aware(quote.quoted_at) > timedelta(minutes=15):
-        lines.append("⚠ Cotação atrasada; valores abaixo usam a última observação.")
+        lines.append("⚠ Cotação atrasada.")
     if asset.quantity <= 0:
         lines.append("👀 Apenas acompanhado; sem posição na carteira.")
         return "\n".join(lines)
     value = asset.quantity * quote.price
-    lines.append(f"💼 Sua posição: {number(asset.quantity, 4)} unidades · {money(value, quote.currency)}")
+    lines.append(f"💼 Sua posição: {number(asset.quantity, 4).rstrip('0').rstrip(',')} un. · {money(value, quote.currency)}")
     if asset.average_price > 0:
         cost = asset.quantity * asset.average_price
-        lines += [f"Preço médio: {money(asset.average_price, quote.currency)} · custo informado: {money(cost, quote.currency)}",
-                  f"Resultado sobre custo: {money(value - cost, quote.currency, signed=True)} "
+        lines += [f"Resultado sobre custo: {money(value - cost, quote.currency, signed=True)} "
                   f"({number((value / cost - 1) * 100, signed=True)}%)"]
     else:
         lines.append("Preço médio não informado; resultado sobre custo indisponível.")
@@ -54,7 +79,7 @@ def asset_context(db, asset, quote=None):
     total = Decimal(str(snapshot["total"]))
     lines.append(f"📊 Carteira cotada em BRL: {money(total)}")
     if quote.currency == "BRL" and total > 0:
-        lines.append(f"Peso deste ativo: {number(value / total * 100)}% da parcela cotada em BRL")
+        lines[-1] += f" · peso {number(value / total * 100)}%"
     if snapshot["missing_positions"]:
         lines.append(f"⚠ {snapshot['missing_positions']} posição(ões) sem avaliação em BRL; total parcial.")
     lines.append("Resultado e impacto estimados; não incluem proventos, taxas ou movimentações.")
@@ -67,17 +92,17 @@ def summary_lines(document):
         states = {"pending": "em processamento", "failed": "indisponível nesta tentativa",
                   "unconfigured": "modelo não configurado", "cancelled": "processamento cancelado"}
         return f"🤖 Resumo IA: {states.get(document.status, 'ainda indisponível')}."
-    lines = ["🤖 Resumo com IA — fatos com evidências:"]
-    lines += [f"• {item['fact'][:420]}" for item in summary["facts"][:3]]
+    lines = ["🤖 Resumo IA:"]
+    lines += [f"• {item['fact'][:240]}" for item in summary["facts"][:2]]
     if summary.get("risks"):
-        lines.append(f"⚠ Ponto de atenção: {summary['risks'][0]['fact'][:300]}")
+        lines.append(f"⚠ Ponto de atenção: {summary['risks'][0]['fact'][:180]}")
     if summary.get("interpretations"):
-        lines.append(f"💡 Interpretação da IA: {summary['interpretations'][0][:300]}")
+        lines.append(f"💡 Interpretação da IA: {summary['interpretations'][0][:180]}")
     if summary.get("missing"):
         lines.append(f"Não informado: {summary['missing'][0][:180]}")
     if document.incomplete or summary.get("incomplete"):
-        lines.append("⚠ Contexto incompleto: o resumo usa somente o conteúdo disponível.")
-    lines.append("Confira as evidências no painel; a notícia não comprova a causa da oscilação.")
+        lines.append("⚠ Contexto incompleto.")
+    lines.append("Evidências no painel. A notícia não comprova a causa da oscilação.")
     return "\n".join(lines)
 
 
@@ -117,11 +142,9 @@ def telegram_content(item):
     source = next((link for link in links if valid_link(link)), None)
     body = item.body
     if source:
-        body = body.replace(source, "abrir fonte no botão abaixo")
-    # O limite do Telegram conta caracteres UTF-16; preserva emojis sem cortar pares.
-    text = body.encode("utf-16-le")[:7600].decode("utf-16-le", errors="ignore")
-    if text != body:
-        text += "\n… Conteúdo completo no painel."
+        body = body.replace(f"🔗 Fonte: {source}", "").replace(f"Fonte: {source}", "").replace(source, "")
+        body = re.sub(r"\n{3,}", "\n\n", body).strip()
+    text = short_text(body)
     content = {"text": text, "link_preview_options": {"is_disabled": True}}
     if source:
         label = "📰 Ler notícia" if item.category == "document" and "Notícia" in item.title else "🔗 Abrir fonte"

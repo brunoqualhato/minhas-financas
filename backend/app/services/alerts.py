@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from ..db import aware, utcnow
 from ..models import AlertRule, Notification, Owner, Quote
-from .notification_messages import asset_context, money, number, recent_summary
+from .notification_messages import asset_context, local_time, money, number, recent_summary
 
 KINDS = {
     "automatic": "🔔 Perfil automático",
@@ -111,11 +111,8 @@ def price_context(db, asset, quote):
         movement = (quote.price / previous.price - 1) * 100
         lines.append(
             f"Cotação anterior: {money(previous.price, previous.currency)} "
-            f"({aware(previous.quoted_at):%d/%m %H:%M} UTC)\nDesde a cotação anterior: {number(movement, signed=True)}%"
+            f"({local_time(db, previous.quoted_at)}) · {number(movement, signed=True)}% desde então"
         )
-    if quote.change_pct > -100:
-        closing = quote.price / (1 + quote.change_pct / 100)
-        lines.append(f"Fechamento anterior estimado: {money(closing, quote.currency)}")
     return "\n".join(lines), movement
 
 

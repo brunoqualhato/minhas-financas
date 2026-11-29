@@ -4,6 +4,7 @@ from sqlalchemy import select
 from ..db import utcnow
 from ..models import Asset, CorporateAction, Owner
 from .alerts import enqueue
+from .notification_messages import date_label, unit_amount
 
 
 def upsert_event(db, data, notify=True):
@@ -32,10 +33,12 @@ def upsert_event(db, data, notify=True):
     )
     if notify and owner and owner.event_alerts and tracked and relevant:
         title = f"💰 {'Atualização' if changed else 'Novo evento'} · {row.ticker} · {row.kind}"
+        status = {"confirmed": "confirmado", "cancelled": "cancelado"}.get(row.status, row.status)
         body = (
-            f"{title}\nValor por unidade: {row.amount if row.amount is not None else 'não informado'}\n"
-            f"Data-com: {row.com_date or 'não informada'}\nPagamento: {row.payment_date or 'não informado'}\n"
-            f"Situação: {row.status}\nFonte: {row.source_url}"
+            f"{title}\n\n{unit_amount(row.amount)}\n"
+            f"Data-com: {date_label(row.com_date)}\nPagamento: {date_label(row.payment_date)}\n"
+            f"Situação: {status}\n"
+            f"Elegibilidade não verificada.\nFonte: {row.source_url}"
         )
         enqueue(db, f"event:{row.id}:v{row.revision}", "event", title, body, row.ticker, row.source_url)
     return row, True
@@ -59,7 +62,8 @@ def event_reminders(db, owner, today):
                     f"reminder:{event.id}:{field}:{getattr(event, field)}:v{event.revision}",
                     "event",
                     title,
-                    f"{title}\n{event.kind} · valor por unidade: {event.amount}\nFonte: {event.source_url}",
+                    f"{title}\n\n{event.kind} · {unit_amount(event.amount)}\n"
+                    f"Elegibilidade não verificada.\nFonte: {event.source_url}",
                     event.ticker,
                     event.source_url,
                 )

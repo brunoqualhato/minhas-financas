@@ -184,6 +184,8 @@ O bot lê o token ao iniciar, usa long polling e não remove webhook existente: 
 
 Comandos: `/cotacao PETR4`, `/carteira`, `/proventos`, `/tesouro`, `/resumo`, `/alertas`, `/pausar`, `/retomar` e `/sair`. O último remove o vínculo, preservando carteira e histórico.
 
+No Telegram, `/resumo`, `/carteira` e relatórios agendados mostram totais, até três maiores oscilações diárias das posições em BRL e até três próximos pagamentos. O relatório completo permanece no painel. Valores usam formato brasileiro e horários seguem o fuso do proprietário, com indicação do deslocamento UTC. `/proventos` lista até 12 próximos pagamentos de posições com quantidade positiva; elegibilidade não é verificada. Alertas e notícias usam textos compactos e mantêm a fonte em botão. Mensagens que excedem o limite são cortadas por linha, com indicação de detalhes no painel.
+
 ### Perfil padrão de alertas
 
 Cada ativo novo (inclusive importação B3 pelo painel ou CLI) recebe um **Perfil automático** ativo em **Meus alertas**. A migration `e4f5a6b7c8d9` também cria esse perfil para ativos existentes, preservando regras manuais. Pausar ou excluir o perfil interrompe a geração de novos alertas automáticos daquele ativo; notificações já enfileiradas continuam sujeitas às preferências globais.
