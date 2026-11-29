@@ -17,7 +17,7 @@ Se houver relatório anterior fornecido, compare apenas o que estiver documentad
 """
 
 
-def save_document(db, data):
+def save_document(db, data, *, notify=True):
     fingerprint = hashlib.sha256(
         (data.ticker + "\n" + data.source_url + "\n" + data.text).encode()
     ).hexdigest()
@@ -27,6 +27,10 @@ def save_document(db, data):
     row = Document(content_hash=fingerprint, **data.model_dump())
     db.add(row)
     db.flush()
+    if not notify:
+        row.status = "collected"
+        db.commit()
+        return row
     title = f"📄 {data.kind.replace('_', ' ').capitalize()} · {data.ticker}"
     enqueue(
         db,

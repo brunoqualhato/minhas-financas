@@ -18,6 +18,7 @@ import { date } from "../../lib/formatters.js";
 const STATUS_LABELS = {
   ready: "Resumo disponível",
   pending: "Aguardando IA",
+  collected: "Coletado sem disparo",
   unconfigured: "IA não configurada",
   failed: "Falha no resumo",
   cancelled: "Resumo cancelado",

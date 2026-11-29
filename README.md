@@ -20,7 +20,7 @@ O projeto está em desenvolvimento. Cotações podem estar atrasadas; cobertura 
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Visão geral     | Patrimônio em BRL, custo informado, resultado, variação diária e cobertura dos dados; seis gráficos e consulta interativa nos históricos |
 | Meus ativos     | Cadastro, edição, listas, quantidade, preço médio e importação B3 `.xlsx`/`.csv`; até 50 ativos pela API                                 |
-| Meus alertas    | Preço acima/abaixo, alta/queda diária, oscilação absoluta e extremos de 52 semanas; pausa e rearme                                       |
+| Meus alertas    | Perfil automático de preço/notícias, preço acima/abaixo, alta/queda diária, oscilação absoluta e extremos de 52 semanas; pausa e rearme                                       |
 | Proventos       | Eventos, datas com/ex/pagamento, fontes e atualização manual                                                                             |
 | Documentos e IA | Importação de texto/PDF, notícias por RSS e resumos com evidências literais                                                              |
 | Fila & Recursos | Tarefas de IA, pausa, prioridade, cancelamento, nova tentativa e limites de recursos                                                     |
@@ -159,6 +159,16 @@ Infraestrutura, origem/cookie, demonstração e lista de origens de IA autorizad
 O bot lê o token ao iniciar, usa long polling e não remove webhook existente: se houver um, a inicialização é interrompida. Mantenha uma instância do bot. Apenas o chat privado vinculado acessa a carteira.
 
 Comandos: `/cotacao PETR4`, `/carteira`, `/proventos`, `/tesouro`, `/resumo`, `/alertas`, `/pausar`, `/retomar` e `/sair`. O último remove o vínculo, preservando carteira e histórico.
+
+### Perfil padrão de alertas
+
+Cada ativo novo (inclusive importação B3 pelo painel ou CLI) recebe um **Perfil automático** ativo em **Meus alertas**. A migration `e4f5a6b7c8d9` também cria esse perfil para ativos existentes, preservando regras manuais. Pausar ou excluir o perfil interrompe a geração de novos alertas automáticos daquele ativo; notificações já enfileiradas continuam sujeitas às preferências globais.
+
+- **Preço:** dispara ao atingir 3% de variação absoluta diária ou desde a cotação anterior na mesma moeda. Envia no máximo um alerta de preço por ativo por data da cotação no fuso do proprietário. Cotações com mais de 15 minutos ou mais de 2 minutos no futuro não disparam. Uma nova regra de perfil pode usar outro percentual após excluir a anterior.
+- **Mensagem:** identifica ativo, motivo, limite, preço atual, cotação anterior e horário, variações, fechamento anterior estimado a partir da variação diária, fonte e horário da cotação. Comparações indisponíveis são omitidas.
+- **Notícias:** mantém a coleta RSS horária existente. O disparo exige publicação nas últimas 24 horas (tolerância de 5 minutos no futuro), ticker ou nome cadastrado no título (desconsiderando sufixos de classe, como PN/ON/N2) e palavras de temas como resultados, dividendos, produção, aquisições, investigações e fatos relevantes. É um filtro de título por regras, sem avaliação semântica ou garantia de impacto no preço. O nome cadastrado, sem esses sufixos, deve coincidir com o usado nas manchetes para complementar a busca por ticker.
+- **Duplicidade:** a mesma URL por ativo não gera novo documento/notificação em coletas posteriores. Notícias fora do filtro ficam no painel como **Coletado sem disparo**, sem processamento automático de IA. Notícias elegíveis seguem o fluxo existente de documento e resumo de IA, quando configurado.
+- **Entrega:** reutiliza o token e chat privado vinculados, a fila, novas tentativas, pausa global, silêncio (padrão 22h–8h) e limite por hora (padrão 20). Não exige novas chaves. O perfil só funciona onde as fontes existentes oferecem cobertura; não há execução de ordens.
 
 ### Fontes de mercado
 

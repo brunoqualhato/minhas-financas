@@ -26,6 +26,10 @@ def rules(owner=Depends(current_owner), db=Depends(get_db)):
 def add_rule(data: RuleInput, owner=Depends(current_owner), db=Depends(get_db)):
     if not db.get(Asset, data.asset_id):
         raise HTTPException(404, "Cadastre o ativo antes de criar a regra")
+    if data.kind == "automatic" and db.scalar(select(AlertRule.id).where(
+        AlertRule.asset_id == data.asset_id, AlertRule.kind == "automatic",
+    )):
+        raise HTTPException(409, "Este ativo já tem um perfil automático; pause ou exclua o existente")
     rule = AlertRule(**data.model_dump())
     db.add(rule)
     audit(db, "rule.create", f"{data.asset_id}:{data.kind}")

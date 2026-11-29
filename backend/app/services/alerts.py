@@ -3,9 +3,10 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from ..db import aware, utcnow
-from ..models import AlertRule, Notification, Quote
+from ..models import AlertRule, Notification, Owner, Quote
 
 KINDS = {
+    "automatic": "🔔 Perfil automático",
     "price_above": "🎯 Preço-alvo atingido",
     "price_below": "🎯 Preço abaixo do alvo",
     "change_up": "🟢 Alerta de alta",
@@ -67,6 +68,9 @@ def evaluate_rules(db, asset, quote, now=None):
         select(AlertRule).where(AlertRule.asset_id == asset.id, AlertRule.enabled.is_(True)).with_for_update()
     ).all()
     for rule in rules:
+        if rule.kind == "automatic":
+            count += evaluate_automatic(db, asset, quote, rule, now)
+            continue
         condition = matches(rule, quote)
         if not condition:
             rule.triggered = False
@@ -77,11 +81,60 @@ def evaluate_rules(db, asset, quote, now=None):
         rule.triggered = True
         rule.last_triggered = now
         title = f"{KINDS[rule.kind]} · {asset.ticker}"
+        context, _ = price_context(db, asset, quote)
         body = (
-            f"{title}\nCotação: {quote.currency} {quote.price:.2f}\n"
-            f"Variação do dia: {quote.change_pct:+.2f}%\nLimite: {rule.threshold:g}\n"
+            f"{title}\n{context}\nLimite: {rule.threshold:g}\n"
             f"Fonte: {quote.source} · {aware(quote.quoted_at).isoformat()}\nConteúdo informativo."
         )
         if enqueue(db, f"rule:{rule.id}:{rule.cycle}", "price", title, body, asset.ticker, quote.source):
             count += 1
     return count
+
+
+def add_default_rule(db, asset):
+    db.flush()
+    db.add(AlertRule(asset_id=asset.id, kind="automatic", threshold=3))
+
+
+def price_context(db, asset, quote):
+    previous = db.scalar(select(Quote).where(
+        Quote.asset_id == asset.id, Quote.quoted_at < quote.quoted_at,
+        Quote.currency == quote.currency,
+    ).order_by(Quote.quoted_at.desc()).limit(1))
+    lines = [f"Preço de mercado: {quote.currency} {quote.price:.2f}"]
+    movement = None
+    if previous and previous.price > 0:
+        movement = (quote.price / previous.price - 1) * 100
+        lines.append(
+            f"Cotação anterior: {previous.currency} {previous.price:.2f} "
+            f"({aware(previous.quoted_at).isoformat()})\nDesde a cotação anterior: {movement:+.2f}%"
+        )
+    if quote.change_pct > -100:
+        closing = quote.price / (1 + quote.change_pct / 100)
+        lines.append(f"Fechamento anterior estimado: {quote.currency} {closing:.2f}")
+    lines.append(f"Variação do dia: {quote.change_pct:+.2f}%")
+    return "\n".join(lines), movement
+
+
+def evaluate_automatic(db, asset, quote, rule, now):
+    context, movement = price_context(db, asset, quote)
+    reasons = []
+    if abs(quote.change_pct) >= rule.threshold:
+        reasons.append(f"variação diária de {quote.change_pct:+.2f}%")
+    if movement is not None and abs(movement) >= rule.threshold:
+        reasons.append(f"variação de {movement:+.2f}% desde a cotação anterior")
+    if not reasons:
+        return 0
+    owner = db.scalar(select(Owner))
+    day = aware(quote.quoted_at).astimezone(ZoneInfo(owner.timezone if owner else "America/Sao_Paulo")).date()
+    title = f"🔔 Perfil automático · {asset.ticker}"
+    body = (
+        f"{title}\nMotivo: {'; '.join(reasons)}\n{context}\n"
+        f"Limite do perfil: {rule.threshold:g}%\n"
+        f"Fonte: {quote.source} · {aware(quote.quoted_at).isoformat()}\nConteúdo informativo."
+    )
+    if not enqueue(db, f"automatic:{asset.id}:price:{day}", "price", title, body, asset.ticker, quote.source):
+        return 0
+    rule.last_triggered = now
+    rule.cycle += 1
+    return 1

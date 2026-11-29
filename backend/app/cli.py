@@ -67,6 +67,9 @@ def main():
                         average_price=it["average_price"],
                     )
                     db.add(asset)
+                    from .services.alerts import add_default_rule
+
+                    add_default_rule(db, asset)
                     created += 1
             db.commit()
             print(f"Sucesso: {created} novos ativos criados, {updated} atualizados.")

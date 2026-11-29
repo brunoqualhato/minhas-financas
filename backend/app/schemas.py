@@ -37,7 +37,7 @@ class AssetInput(Input):
 
 class RuleInput(Input):
     asset_id: int = Field(gt=0)
-    kind: Literal["price_above", "price_below", "change_up", "change_down", "high_52w", "low_52w", "abnormal"]
+    kind: Literal["automatic", "price_above", "price_below", "change_up", "change_down", "high_52w", "low_52w", "abnormal"]
     threshold: Decimal = Field(gt=0, le=1_000_000_000)
     enabled: bool = True
 

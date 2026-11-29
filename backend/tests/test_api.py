@@ -19,6 +19,11 @@ def test_crud_assets_rules_portfolio(client, db):
     assert response.status_code == 201, response.text
     asset_id = response.json()["id"]
     assert response.json()["ticker"] == "PETR4"
+    profile = db.scalar(select(AlertRule).where(AlertRule.asset_id == asset_id))
+    assert profile.kind == "automatic" and profile.threshold == 3 and profile.enabled
+    assert client.post("/api/rules", json={
+        "asset_id": asset_id, "kind": "automatic", "threshold": 3,
+    }).status_code == 409
     assert client.post("/api/assets", json={"ticker": "PETR4"}).status_code == 409
     assert client.post("/api/assets", json={"ticker": "INVALID/TICKER"}).status_code == 422
     assert client.post("/api/assets", json={"ticker": "VALE3", "quantity": -1}).status_code == 422

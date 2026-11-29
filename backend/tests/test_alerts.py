@@ -73,3 +73,57 @@ def test_quiet_hours_overnight(owner, hour, quiet):
 def test_equal_quiet_hours_disable_silence(owner):
     owner.quiet_start = owner.quiet_end = 8
     assert not is_quiet(owner)
+
+
+@pytest.mark.parametrize("price,change,expected", [(100, 3, 1), (103, 0, 1), (97, 0, 1), (101, 1, 0)])
+def test_automatic_price_comparison_and_daily_limit(db, owner, price, change, expected):
+    asset = make_asset(db)
+    now = datetime(2026, 11, 28, 15, tzinfo=timezone.utc)
+    db.add(Quote(asset_id=asset.id, price=100, change_pct=0, quoted_at=now - timedelta(minutes=2)))
+    rule = AlertRule(asset_id=asset.id, kind="automatic", threshold=3)
+    db.add(rule)
+    db.flush()
+    quote = Quote(asset_id=asset.id, price=Decimal(price), change_pct=Decimal(change),
+                  quoted_at=now, currency="BRL", source="mock")
+    assert evaluate_rules(db, asset, quote, now) == expected
+    assert evaluate_rules(db, asset, quote, now) == 0
+    if expected:
+        notification = db.scalar(select(Notification))
+        assert "Cotação anterior: BRL 100.00" in notification.body
+        assert "Preço de mercado: BRL" in notification.body
+        assert "Fonte: mock" in notification.body
+        tomorrow = now + timedelta(days=1)
+        quote.quoted_at = tomorrow
+        quote.change_pct = Decimal(4)
+        assert evaluate_rules(db, asset, quote, tomorrow) == 1
+    rule.enabled = False
+    db.flush()
+    assert evaluate_rules(db, asset, quote, now) == 0
+
+
+@pytest.mark.parametrize("age", [timedelta(minutes=16), -timedelta(minutes=3)])
+def test_automatic_ignores_invalid_quote_time(db, age):
+    asset = make_asset(db)
+    db.add(AlertRule(asset_id=asset.id, kind="automatic", threshold=3))
+    now = utcnow()
+    quote = Quote(asset_id=asset.id, price=100, change_pct=10, quoted_at=now - age)
+    db.flush()
+    assert evaluate_rules(db, asset, quote, now) == 0
+
+
+@pytest.mark.parametrize("title,date,expected", [
+    ("PETR4 anuncia dividendos", "Sat, 28 Nov 2026 12:00:00 GMT", True),
+    ("Petrobras divulga resultados", "Sat, 28 Nov 2026 12:00:00 GMT", True),
+    ("VALE3 anuncia dividendos", "Sat, 28 Nov 2026 12:00:00 GMT", False),
+    ("PETR4: veja a cotação", "Sat, 28 Nov 2026 12:00:00 GMT", False),
+    ("PETR4 anuncia dividendos", "Thu, 26 Nov 2026 12:00:00 GMT", False),
+    ("PETR4 anuncia dividendos", "Sun, 29 Nov 2026 12:00:00 GMT", False),
+    ("PETR4 anuncia dividendos", "inválida", False),
+    ("PETR4 anuncia dividendos", "Sat, 28 Nov 2026 12:00:00", False),
+])
+def test_relevant_news_requires_identity_topic_and_recent_date(title, date, expected):
+    from app.services.providers import relevant_news
+
+    asset = Asset(ticker="PETR4", name="Petrobras PN N2")
+    now = datetime(2026, 11, 28, 15, tzinfo=timezone.utc)
+    assert relevant_news(asset, {"title": title, "pub_date": date}, now) is expected

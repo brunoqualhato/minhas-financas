@@ -251,3 +251,29 @@ def test_parse_b3_movimentacao_csv_calculations():
     assert aapl["quantity"] == Decimal("2")
     assert round(aapl["average_price"], 2) == Decimal("50.00")
     assert aapl["asset_class"] == "bdr"
+
+
+@pytest.mark.parametrize("enabled,relevant,expected", [(True, True, 1), (False, True, 0), (True, False, 0)])
+def test_news_profile_controls_notifications(db, enabled, relevant, expected):
+    from email.utils import format_datetime
+    from app.models import AlertRule, Document, Notification, ProcessingJob
+    from app.services.providers import collect_news
+    from app.services.queue import sync_pending_documents
+
+    asset = Asset(ticker="PETR4", name="Petrobras")
+    db.add(asset)
+    db.flush()
+    db.add(AlertRule(asset_id=asset.id, kind="automatic", threshold=3, enabled=enabled))
+    db.commit()
+    title = "PETR4 anuncia dividendos" if relevant else "PETR4: confira a cotação"
+    rss = f"""<rss><channel><item><title>{title}</title>
+        <link>https://example.com/noticia</link><pubDate>{format_datetime(utcnow())}</pubDate>
+        </item></channel></rss>"""
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(200, text=rss))) as client:
+        assert collect_news(db, client=client) == 1
+        assert collect_news(db, client=client) == 0
+    sync_pending_documents(db)
+    assert len(db.scalars(select(Notification)).all()) == expected
+    assert len(db.scalars(select(ProcessingJob)).all()) == expected
+    if not expected:
+        assert db.scalar(select(Document)).status == "collected"

@@ -19,6 +19,7 @@ export const CLASSES = {
   moeda: "Moeda",
 };
 export const RULES = {
+  automatic: "Perfil automático · preço e notícias",
   price_above: "Preço acima de",
   price_below: "Preço abaixo de",
   change_up: "Alta no dia acima de",

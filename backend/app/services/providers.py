@@ -1,6 +1,8 @@
 import csv
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
+from email.utils import parsedate_to_datetime
+import unicodedata
 import hashlib
 import html
 import io
@@ -11,7 +13,7 @@ import httpx
 from sqlalchemy import func, select
 from ..config import settings
 from ..db import aware, utcnow
-from ..models import Asset, Document, ProviderState, Quote, TreasuryRate
+from ..models import AlertRule, Asset, Document, ProviderState, Quote, TreasuryRate
 from ..schemas import DocumentInput, EventInput
 from .alerts import evaluate_rules, latest_quote
 from .documents import save_document
@@ -449,6 +451,34 @@ def fetch_open_news(ticker: str, limit: int = 5, client: httpx.Client | None = N
             c.close()
 
 
+def normalized_news(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c))
+
+
+def relevant_news(asset, item, now=None):
+    now = now or utcnow()
+    try:
+        published = parsedate_to_datetime(item["pub_date"])
+        if published.tzinfo is None or not -timedelta(minutes=5) <= now - published <= timedelta(hours=24):
+            return False
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return False
+    title = normalized_news(item["title"])
+    identities = [asset.ticker.casefold()]
+    name = normalized_news(asset.name or "").strip()
+    name = re.sub(r"(?:\s+(?:on|pn[a-d]?|unt|units?|nm|n[12]|s\.?a\.?))+$", "", name)
+    if len(name) >= 4:
+        identities.append(name)
+    related = any(re.search(r"(?<!\w)" + re.escape(name) + r"(?!\w)", title) for name in identities)
+    topics = (
+        "lucro", "prejuizo", "resultado", "balanco", "dividendo", "jcp", "rendimento",
+        "fato relevante", "aquisicao", "fusao", "recuperacao judicial", "falencia",
+        "investigacao", "fraude", "oferta publica", "subscricao", "guidance", "producao",
+        "receita", "recompra", "desdobramento", "grupamento", "inadimplencia",
+    )
+    return related and any(topic in title for topic in topics)
+
+
 @limited_api
 def collect_news(db, client=None):
     own = client is None
@@ -460,6 +490,10 @@ def collect_news(db, client=None):
             try:
                 items = fetch_open_news(asset.ticker, limit=3, client=c)
                 for item in items:
+                    if db.scalar(select(Document.id).where(
+                        Document.ticker == asset.ticker, Document.source_url == item["link"][:500],
+                    )):
+                        continue
                     title = item["title"][:200]
                     text = (
                         f"Notícia sobre {asset.ticker}: {item['title']}\n"
@@ -474,7 +508,11 @@ def collect_news(db, client=None):
                         text=text[:200_000],
                     )
                     before_count = db.scalar(select(func.count()).select_from(Document))
-                    save_document(db, doc)
+                    profile = db.scalar(select(AlertRule).where(
+                        AlertRule.asset_id == asset.id, AlertRule.kind == "automatic",
+                        AlertRule.enabled.is_(True),
+                    ))
+                    save_document(db, doc, notify=bool(profile) and relevant_news(asset, item))
                     after_count = db.scalar(select(func.count()).select_from(Document))
                     if after_count > before_count:
                         created += 1

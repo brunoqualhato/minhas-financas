@@ -8,7 +8,7 @@ import { RULES } from "../../lib/constants.js";
 import { api } from "../../services/api.js";
 
 export default function RuleForm({ assets, close, done }) {
-  const [kind, setKind] = useState("price_above"),
+  const [kind, setKind] = useState("automatic"),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   async function submit(event) {
@@ -21,7 +21,7 @@ export default function RuleForm({ assets, close, done }) {
         body: {
           asset_id: Number(values.asset_id),
           kind,
-          threshold: Number(values.threshold || 1),
+          threshold: Number(values.threshold || 3),
           enabled: true,
         },
       });
@@ -68,14 +68,18 @@ export default function RuleForm({ assets, close, done }) {
               min="0.00000001"
               step="any"
               required
+              defaultValue={kind === "automatic" ? 3 : undefined}
+              key={kind}
               placeholder="Ex.: 40,00"
             />
           </Field>
         )}
         <div className="notice">
-          <Bell size={17} /> O alerta dispara uma vez e se rearma quando a
-          condição deixa de ser atendida. Cotações com mais de 15 minutos não
-          geram novos disparos.
+          <Bell size={17} />{" "}
+          {kind === "automatic"
+            ? "Compara a variação diária e a cotação anterior com o limite, enviando até um alerta de preço por ativo por dia, além de notícias relevantes das últimas 24 horas."
+            : "O alerta dispara uma vez e se rearma quando a condição deixa de ser atendida."}{" "}
+          Cotações com mais de 15 minutos não geram novos disparos.
         </div>
         <ErrorBox error={error} />
         <div className="modal-footer">

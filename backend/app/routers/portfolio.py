@@ -9,6 +9,7 @@ from ..crud import audit, rows
 from ..db import get_db, utcnow
 from ..models import AlertRule, Asset, Notification, ProviderState, Quote
 from ..schemas import AssetInput
+from ..services.alerts import add_default_rule
 from ..services.portfolio import parse_b3_position, portfolio_history, portfolio_snapshot
 
 router = APIRouter(tags=["portfolio"])
@@ -49,6 +50,7 @@ def add_asset(data: AssetInput, owner=Depends(current_owner), db=Depends(get_db)
     db.add(asset)
     try:
         db.flush()
+        add_default_rule(db, asset)
         audit(db, "asset.create", data.ticker)
         db.commit()
     except IntegrityError:
@@ -108,6 +110,7 @@ def import_b3(
                 average_price=it["average_price"],
             )
             db.add(asset)
+            add_default_rule(db, asset)
             created_count += 1
     audit(
         db,

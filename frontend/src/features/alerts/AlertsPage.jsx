@@ -29,9 +29,11 @@ function RuleCard({ rule, act, setConfirm }) {
       <h3>{RULES[rule.kind]}</h3>
       <strong className="rule-value">{valueDisplay}</strong>
       <p>
-        {rule.triggered
-          ? "Disparou · aguardando condição normal para rearmar"
-          : "Aguardando próxima cotação válida"}
+        {rule.kind === "automatic"
+          ? "Preço: até 1 disparo por dia · notícias recentes relevantes"
+          : rule.triggered
+            ? "Disparou · aguardando condição normal para rearmar"
+            : "Aguardando próxima cotação válida"}
       </p>
       <div className="rule-footer">
         <button
@@ -96,6 +98,13 @@ export default function AlertsPage({ data, items, setModal, act, setConfirm }) {
           Criar alerta
         </Button>
       </div>
+
+      <p className="notice">
+        Perfil padrão: 3% no dia ou desde a cotação anterior e notícias
+        relevantes das últimas 24 horas. Ativado para ativos existentes e novos;
+        pause o perfil no cartão abaixo. Envios respeitam conexão, pausa,
+        horário de silêncio e limite por hora das Configurações.
+      </p>
 
       <div className="table-toolbar">
         <div className="search">
