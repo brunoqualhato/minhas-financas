@@ -5,6 +5,7 @@ import ActivityList from "../notifications/ActivityList.jsx";
 import PortfolioChart from "./PortfolioChart.jsx";
 import PortfolioHistoryChart from "./PortfolioHistoryChart.jsx";
 import ProfitLossChart from "./ProfitLossChart.jsx";
+import BeginnerInsights from "./BeginnerInsights.jsx";
 import OverviewStats from "./OverviewStats.jsx";
 import OverviewAside from "./OverviewAside.jsx";
 import AllocationChart from "./AllocationChart.jsx";
@@ -62,6 +63,7 @@ export default function Overview({
         </div>
       )}
       <OverviewStats metrics={metrics} />
+      <BeginnerInsights metrics={metrics} navigate={navigate} />
       <div className="overview-top-grid">
         <PortfolioHistoryChart overviewData={data} metrics={metrics} />
         <AllocationChart metrics={metrics} />

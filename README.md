@@ -1,6 +1,18 @@
-# Telegram Money
+# Telegram Money · Carteira de investimentos e alertas no Telegram
 
-Monitor financeiro pessoal com painel React 19, API FastAPI, PostgreSQL, Redis, Celery e bot Telegram. Um proprietário acompanha posições, cotações, proventos, documentos e alertas. Não executa ordens nem se conecta à corretora.
+Acompanhe seus investimentos em um painel privado e receba no Telegram alertas de alta, queda e notícias com resumos de IA local. Importe sua posição da B3, entenda o resultado da carteira e visualize o impacto de oscilações nos seus ativos.
+
+## O que o projeto faz
+
+- **Organiza sua carteira:** posições, quantidades, preço médio, listas e importação B3 por planilha ou CSV.
+- **Monitora o mercado:** cotações, proventos, datas de eventos e taxas do Tesouro Direto, conforme a cobertura das fontes.
+- **Envia alertas contextualizados:** preço atual/anterior, variação, valor da sua posição e impacto estimado; links de notícias aparecem em botões no Telegram.
+- **Resume notícias e documentos com IA local:** fatos com evidências, pontos de atenção e interpretações identificadas, usando LM Studio ou Ollama.
+- **Ajuda a entender os números:** concentração, cobertura de dados, recuperação de perdas e simulação de queda no maior ativo, além de relatórios e histórico de entregas.
+
+É um monitor pessoal, hospedado por você, com uma conta proprietária. Não executa ordens nem se conecta à corretora. O Telegram recebe notificações; o painel concentra o cadastro, as análises e as configurações.
+
+**Tecnologias:** React 19 e Vite no painel; Python/FastAPI na API; PostgreSQL, Redis e Celery para persistência e tarefas; Docker Compose para execução local. Consulte a instalação abaixo para começar.
 
 O projeto está em desenvolvimento. Cotações podem estar atrasadas; cobertura e disponibilidade dependem das fontes. Gráficos e relatórios não representam retorno total nem reconstroem operações passadas.
 
@@ -42,6 +54,18 @@ A dashboard mostra evolução patrimonial/resultado, alocação por classe, impa
 - **Evolução histórica:** aplica quantidades e custos atuais às cotações históricas. Recupera a última cotação anterior à janela e omite dias incompletos. O resultado histórico exige custo informado nas posições cotadas.
 
 Proventos, taxas, aportes, retiradas, posições encerradas e elegibilidade a pagamentos não são incorporados como retorno total. Dashboard, relatório textual e snapshot da API têm apresentações próprias; não trate seus resultados como demonstração contábil ou fiscal.
+
+### Métricas para quem está começando
+
+A visão geral inclui **Entenda sua carteira**:
+
+- **Cobertura de custo por valor:** valor das posições com preço médio dividido pelo patrimônio cotado em BRL. Evita confundir custo ausente com lucro.
+- **Atualidade:** conta cotações com mais de 15 minutos e horários ausentes/inválidos ou mais de 2 minutos no futuro; o último fechamento pode estar antigo sem falha de coleta. A API informa explicitamente o fuso UTC nas cotações.
+- **Recuperação até o custo:** `(custo conhecido / valor atual dessas mesmas posições - 1) × 100`, quando existe perda. Uma queda de 20% exige alta de 25% para recuperar. Valor atual zero não produz percentual infinito na interface. Não é previsão de retorno.
+- **Simulação de concentração:** controle de 0% a 100% de queda no maior ativo, mostrando perda em reais, efeito percentual e patrimônio restante. Mantém os demais preços/quantidades constantes e exclui posições sem cotação em BRL. Não estima probabilidade nem adequação ao perfil.
+- **Glossário:** distingue patrimônio, resultado sobre custo, retorno total e diversificação, com referência ao [Portal do Investidor/CVM](https://www.gov.br/investidor/pt-br/investir/antes-de-investir/entenda-as-caracteristicas-dos-investimentos/risco-e-a-relacao-risco-x-retorno).
+
+API, relatórios e painel calculam resultado somente sobre posições cotadas com custo conhecido. Sem custo conhecido, `gain`/`gain_pct` são `null`; sem variação diária válida, `day_change` é `null`. A API acrescenta contagens de cobertura e `day_change_pct` ponderado pelo patrimônio anterior. No histórico, resultado fica indisponível se algum custo estiver ausente, sem ocultar o patrimônio disponível. Relatórios mostram o patrimônio mesmo sem custo e restringem próximos pagamentos a ativos com quantidade positiva; isso não comprova elegibilidade ao provento.
 
 ### Importação B3
 
@@ -164,10 +188,10 @@ Comandos: `/cotacao PETR4`, `/carteira`, `/proventos`, `/tesouro`, `/resumo`, `/
 
 Cada ativo novo (inclusive importação B3 pelo painel ou CLI) recebe um **Perfil automático** ativo em **Meus alertas**. A migration `e4f5a6b7c8d9` também cria esse perfil para ativos existentes, preservando regras manuais. Pausar ou excluir o perfil interrompe a geração de novos alertas automáticos daquele ativo; notificações já enfileiradas continuam sujeitas às preferências globais.
 
-- **Preço:** dispara ao atingir 3% de variação absoluta diária ou desde a cotação anterior na mesma moeda. Envia no máximo um alerta de preço por ativo por data da cotação no fuso do proprietário. Cotações com mais de 15 minutos ou mais de 2 minutos no futuro não disparam. Uma nova regra de perfil pode usar outro percentual após excluir a anterior.
-- **Mensagem:** identifica ativo, motivo, limite, preço atual, cotação anterior e horário, variações, fechamento anterior estimado a partir da variação diária, fonte e horário da cotação. Comparações indisponíveis são omitidas.
+- **Preço:** dispara ao atingir 3% de variação absoluta diária ou desde a cotação anterior na mesma moeda. Envia no máximo um alerta de alta e um de queda por ativo por data da cotação no fuso do proprietário. Cotações com mais de 15 minutos ou mais de 2 minutos no futuro não disparam. Uma nova regra de perfil pode usar outro percentual após excluir a anterior.
+- **Mensagem:** distingue alta, queda, preço-alvo e notícia. Identifica ativo e classe, motivo, limite, preço atual/anterior, variações, fechamento anterior estimado e fonte/horário. Acrescenta quantidade, valor da posição, preço médio, resultado sobre custo conhecido, impacto diário estimado, parcela da carteira cotada em BRL e peso do ativo. Informa cobertura parcial, ausência de custo e cotações atrasadas. Comparações indisponíveis são omitidas. Alertas de preço podem incorporar o último resumo verificável produzido nas últimas 24 horas, sem atribuir a ele a causa da oscilação.
 - **Notícias:** mantém a coleta RSS horária existente. O disparo exige publicação nas últimas 24 horas (tolerância de 5 minutos no futuro), ticker ou nome cadastrado no título (desconsiderando sufixos de classe, como PN/ON/N2) e palavras de temas como resultados, dividendos, produção, aquisições, investigações e fatos relevantes. É um filtro de título por regras, sem avaliação semântica ou garantia de impacto no preço. O nome cadastrado, sem esses sufixos, deve coincidir com o usado nas manchetes para complementar a busca por ticker.
-- **Duplicidade:** a mesma URL por ativo não gera novo documento/notificação em coletas posteriores. Notícias fora do filtro ficam no painel como **Coletado sem disparo**, sem processamento automático de IA. Notícias elegíveis seguem o fluxo existente de documento e resumo de IA, quando configurado.
+- **Duplicidade:** a mesma URL por ativo não gera novo documento/notificação em coletas posteriores. Notícias fora do filtro ficam no painel como **Coletado sem disparo**, sem processamento automático de IA. Notícias elegíveis aguardam até três minutos pelo resumo de IA. Se ele ficar pronto antes da entrega, fatos, ponto de atenção e interpretação identificada entram na mesma mensagem; se ficar pronto depois, é enviado um complemento. Falhas ou ausência de IA não bloqueiam o aviso inicial indefinidamente. Notícias RSS têm contexto incompleto sinalizado, pois o coletor dispõe de título, data e link, sem o artigo completo. URLs aparecem no Telegram como um botão curto, preservando o destino original; o histórico no painel mantém o endereço completo.
 - **Entrega:** reutiliza o token e chat privado vinculados, a fila, novas tentativas, pausa global, silêncio (padrão 22h–8h) e limite por hora (padrão 20). Não exige novas chaves. O perfil só funciona onde as fontes existentes oferecem cobertura; não há execução de ordens.
 
 ### Fontes de mercado

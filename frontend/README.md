@@ -87,6 +87,8 @@ A visão geral combina evolução patrimonial, alocação por classe, concentra�
 
 A variação diária consolidada usa o patrimônio anterior implícito na variação de cada cotação, em vez de uma média simples de percentuais. Os históricos têm eixos temporais, referência de custo e consulta por mouse ou pelo controle de teclado. São estimativas com as quantidades atuais, sem reconstruir operações, proventos ou taxas. O estilo da dashboard está em `styles/dashboard.css`.
 
+O painel `BeginnerInsights.jsx` apresenta cobertura de custo por valor, atualidade das cotações e recuperação até o custo conhecido. `beginnerMetrics.js` calcula esses indicadores e a simulação de queda no maior ativo (0–100%), com testes de perda total, base parcial, carteira vazia e limites de horário. A simulação mantém as demais posições constantes; não representa previsão nem avaliação de perfil. O controle de faixa usa teclado nativo e saída textual anunciada por leitores de tela.
+
 ## Componentes e dados da dashboard
 
 | Área               | Implementação                                                                                   |

@@ -217,3 +217,24 @@ test("busca e classe se combinam e notificações pendentes de conferência são
     0,
   );
 });
+
+test("painel inicial explica recuperação e oferece simulação acessível", () => {
+  const html = renderToStaticMarkup(
+    createElement(PageContent, {
+      ...props,
+      page: "overview",
+      title: "Visão geral",
+    }),
+  );
+  for (const text of [
+    "Entenda sua carteira",
+    "Alta para voltar ao custo",
+    "Custo conhecido por valor",
+    "Patrimônio simulado",
+    'type="range"',
+    'for="largest-drop"',
+    "gov.br/investidor",
+  ]) {
+    assert.ok(html.includes(text), text);
+  }
+});

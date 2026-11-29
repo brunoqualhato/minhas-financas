@@ -504,6 +504,7 @@ def collect_news(db, client=None):
                         ticker=asset.ticker,
                         title=title,
                         kind="noticia",
+                        incomplete=True,
                         source_url=item["link"][:500],
                         text=text[:200_000],
                     )

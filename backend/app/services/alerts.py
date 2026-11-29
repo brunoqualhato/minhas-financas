@@ -4,6 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from ..db import aware, utcnow
 from ..models import AlertRule, Notification, Owner, Quote
+from .notification_messages import asset_context, money, number, recent_summary
 
 KINDS = {
     "automatic": "🔔 Perfil automático",
@@ -82,9 +83,12 @@ def evaluate_rules(db, asset, quote, now=None):
         rule.last_triggered = now
         title = f"{KINDS[rule.kind]} · {asset.ticker}"
         context, _ = price_context(db, asset, quote)
+        limit = money(rule.threshold, quote.currency) if rule.kind.startswith("price") else f"{number(rule.threshold)}%"
+        if rule.kind in ("high_52w", "low_52w"):
+            limit = "extremo de 52 semanas"
         body = (
-            f"{title}\n{context}\nLimite: {rule.threshold:g}\n"
-            f"Fonte: {quote.source} · {aware(quote.quoted_at).isoformat()}\nConteúdo informativo."
+            f"{title}\n\n{asset_context(db, asset, quote)}\n\n{context}\nLimite: {limit}"
+            f"{recent_summary(db, asset.ticker)}\nConteúdo informativo."
         )
         if enqueue(db, f"rule:{rule.id}:{rule.cycle}", "price", title, body, asset.ticker, quote.source):
             count += 1
@@ -101,18 +105,17 @@ def price_context(db, asset, quote):
         Quote.asset_id == asset.id, Quote.quoted_at < quote.quoted_at,
         Quote.currency == quote.currency,
     ).order_by(Quote.quoted_at.desc()).limit(1))
-    lines = [f"Preço de mercado: {quote.currency} {quote.price:.2f}"]
+    lines = []
     movement = None
     if previous and previous.price > 0:
         movement = (quote.price / previous.price - 1) * 100
         lines.append(
-            f"Cotação anterior: {previous.currency} {previous.price:.2f} "
-            f"({aware(previous.quoted_at).isoformat()})\nDesde a cotação anterior: {movement:+.2f}%"
+            f"Cotação anterior: {money(previous.price, previous.currency)} "
+            f"({aware(previous.quoted_at):%d/%m %H:%M} UTC)\nDesde a cotação anterior: {number(movement, signed=True)}%"
         )
     if quote.change_pct > -100:
         closing = quote.price / (1 + quote.change_pct / 100)
-        lines.append(f"Fechamento anterior estimado: {quote.currency} {closing:.2f}")
-    lines.append(f"Variação do dia: {quote.change_pct:+.2f}%")
+        lines.append(f"Fechamento anterior estimado: {money(closing, quote.currency)}")
     return "\n".join(lines), movement
 
 
@@ -120,20 +123,26 @@ def evaluate_automatic(db, asset, quote, rule, now):
     context, movement = price_context(db, asset, quote)
     reasons = []
     if abs(quote.change_pct) >= rule.threshold:
-        reasons.append(f"variação diária de {quote.change_pct:+.2f}%")
+        reasons.append(f"variação diária de {number(quote.change_pct, signed=True)}%")
     if movement is not None and abs(movement) >= rule.threshold:
-        reasons.append(f"variação de {movement:+.2f}% desde a cotação anterior")
+        reasons.append(f"variação de {number(movement, signed=True)}% desde a cotação anterior")
     if not reasons:
         return 0
     owner = db.scalar(select(Owner))
     day = aware(quote.quoted_at).astimezone(ZoneInfo(owner.timezone if owner else "America/Sao_Paulo")).date()
-    title = f"🔔 Perfil automático · {asset.ticker}"
+    driver = quote.change_pct if abs(quote.change_pct) >= rule.threshold else movement
+    direction = "up" if driver > 0 else "down"
+    label = "🟢 Alta detectada" if driver > 0 else "🔴 Queda detectada"
+    title = f"{label} · {asset.ticker}"
+    key = f"automatic:{asset.id}:price:{day}:{direction}"
+    if db.scalar(select(Notification.id).where(Notification.event_key == key)):
+        return 0
     body = (
-        f"{title}\nMotivo: {'; '.join(reasons)}\n{context}\n"
-        f"Limite do perfil: {rule.threshold:g}%\n"
-        f"Fonte: {quote.source} · {aware(quote.quoted_at).isoformat()}\nConteúdo informativo."
+        f"{title}\nMotivo: {'; '.join(reasons)}\n\n{asset_context(db, asset, quote)}\n\n{context}\n"
+        f"Limite do perfil: {number(rule.threshold)}%"
+        f"{recent_summary(db, asset.ticker)}\nConteúdo informativo."
     )
-    if not enqueue(db, f"automatic:{asset.id}:price:{day}", "price", title, body, asset.ticker, quote.source):
+    if not enqueue(db, key, "price", title, body, asset.ticker, quote.source):
         return 0
     rule.last_triggered = now
     rule.cycle += 1

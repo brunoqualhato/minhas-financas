@@ -842,3 +842,49 @@
     font-size: 18px;
   }
 }
+
+.beginner-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.beginner-insights h4 {
+  margin: 0 0 0.6rem;
+}
+.beginner-metrics article > strong {
+  font-size: 1.4rem;
+}
+.beginner-insights p {
+  line-height: 1.6;
+}
+.beginner-scenario {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+.beginner-scenario input {
+  width: 100%;
+  accent-color: #356b50;
+}
+.beginner-scenario output {
+  line-height: 1.6;
+  font-weight: 600;
+}
+.beginner-glossary {
+  margin-top: 1.25rem;
+}
+.beginner-glossary summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.beginner-glossary a {
+  text-decoration: underline;
+}
+
+.beginner-content {
+  padding: 0 22px 22px;
+}
+.beginner-scenario .panel-note {
+  padding: 0;
+}

@@ -77,7 +77,7 @@ export default function RuleForm({ assets, close, done }) {
         <div className="notice">
           <Bell size={17} />{" "}
           {kind === "automatic"
-            ? "Compara a variação diária e a cotação anterior com o limite, enviando até um alerta de preço por ativo por dia, além de notícias relevantes das últimas 24 horas."
+            ? "Compara a variação diária e a cotação anterior com o limite, enviando até um alerta de alta e um de queda por ativo por dia, além de notícias relevantes das últimas 24 horas."
             : "O alerta dispara uma vez e se rearma quando a condição deixa de ser atendida."}{" "}
           Cotações com mais de 15 minutos não geram novos disparos.
         </div>

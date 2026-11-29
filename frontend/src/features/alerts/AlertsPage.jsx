@@ -30,7 +30,7 @@ function RuleCard({ rule, act, setConfirm }) {
       <strong className="rule-value">{valueDisplay}</strong>
       <p>
         {rule.kind === "automatic"
-          ? "Preço: até 1 disparo por dia · notícias recentes relevantes"
+          ? "Preço: até 1 alta e 1 queda por dia · notícias recentes relevantes"
           : rule.triggered
             ? "Disparou · aguardando condição normal para rearmar"
             : "Aguardando próxima cotação válida"}

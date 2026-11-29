@@ -3,10 +3,11 @@ import httpx
 from sqlalchemy import func, select
 from ..config import settings
 from ..db import utcnow
-from ..models import Notification, Owner
+from ..models import Document, Notification, Owner
 from .alerts import is_quiet
 from .providers import state
 from .settings import get_app_setting
+from .notification_messages import document_message, telegram_content
 
 
 def send_pending(db, client=None):
@@ -52,6 +53,13 @@ def send_pending(db, client=None):
             )
             if not item:
                 break
+            if item.event_key.startswith(("document:", "summary:")):
+                document_id = item.event_key.split(":", 1)[1]
+                document = db.get(Document, int(document_id)) if document_id.isdigit() else None
+                if document:
+                    item.title, item.body = document_message(
+                        db, document, followup=item.event_key.startswith("summary:"),
+                    )
             item.status, item.attempts, item.next_attempt = "sending", item.attempts + 1, utcnow()
             db.commit()
             try:
@@ -59,8 +67,7 @@ def send_pending(db, client=None):
                     f"https://api.telegram.org/bot{bot_token}/sendMessage",
                     json={
                         "chat_id": owner.chat_id,
-                        "text": item.body[:4000],
-                        "link_preview_options": {"is_disabled": True},
+                        **telegram_content(item),
                     },
                 )
                 payload = response.json()

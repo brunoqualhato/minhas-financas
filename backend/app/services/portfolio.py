@@ -6,7 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 import zipfile
 from sqlalchemy import select
-from ..db import utcnow
+from ..db import aware, utcnow
 from ..models import Asset, Quote
 from .alerts import latest_quote
 
@@ -415,8 +415,8 @@ def _parse_b3_csv(raw: bytes):
 
 def portfolio_snapshot(db):
     assets = []
-    total = cost = day_change = Decimal(0)
-    missing = 0
+    total = cost = day_change = previous_total = known_value = Decimal(0)
+    missing = missing_cost = priced_count = daily_count = 0
     for asset in db.scalars(select(Asset).order_by(Asset.ticker)).all():
         quote = latest_quote(db, asset.id)
         position_cost = asset.quantity * asset.average_price
@@ -425,9 +425,17 @@ def portfolio_snapshot(db):
         value = asset.quantity * quote.price if included else None
         if included:
             total += value
-            cost += position_cost
-            if quote.change_pct > -100:
+            if asset.quantity > 0:
+                priced_count += 1
+                if asset.average_price > 0:
+                    cost += position_cost
+                    known_value += value
+                else:
+                    missing_cost += 1
+            if asset.quantity > 0 and quote.change_pct > -100:
                 previous = quote.price / (1 + quote.change_pct / 100)
+                previous_total += asset.quantity * previous
+                daily_count += 1
                 day_change += asset.quantity * (quote.price - previous)
         elif asset.quantity > 0:
             missing += 1
@@ -445,7 +453,7 @@ def portfolio_snapshot(db):
                     "price": float(quote.price),
                     "change_pct": float(quote.change_pct),
                     "currency": quote.currency,
-                    "quoted_at": quote.quoted_at.isoformat(),
+                    "quoted_at": aware(quote.quoted_at).isoformat(),
                     "source": quote.source,
                     "day_high": quote.day_high,
                     "day_low": quote.day_low,
@@ -460,9 +468,14 @@ def portfolio_snapshot(db):
         "assets": assets,
         "total": float(total),
         "cost": float(cost),
-        "gain": float(total - cost),
-        "gain_pct": float((total / cost - 1) * 100) if cost else None,
-        "day_change": float(day_change),
+        "gain": float(known_value - cost) if cost > 0 else None,
+        "gain_pct": float((known_value / cost - 1) * 100) if cost > 0 else None,
+        "day_change": float(day_change) if daily_count else None,
+        "day_change_pct": float(day_change / previous_total * 100) if previous_total > 0 else None,
+        "missing_daily": priced_count - daily_count,
+        "missing_cost": missing_cost,
+        "cost_positions": priced_count - missing_cost,
+        "quoted_positions": priced_count,
         "missing_positions": missing,
         "performance_note": "Variação contra custo informado; não inclui proventos, taxas ou fluxo de caixa. Valores apenas em BRL.",
     }
@@ -483,6 +496,7 @@ def portfolio_history(db, days=30):
         for a in assets
     }
     total_cost = sum(a["cost"] for a in asset_map.values())
+    missing_cost = sum(a.average_price <= 0 for a in assets)
     since = utcnow() - timedelta(days=days)
     last_known = {}
     for asset in assets:
@@ -524,8 +538,9 @@ def portfolio_history(db, days=30):
                 "date": day_str,
                 "total": None if missing else round(day_total, 2),
                 "cost": round(total_cost, 2),
-                "gain": None if missing else round(gain, 2),
-                "gain_pct": None if missing else round(gain_pct, 2),
+                "gain": None if missing or missing_cost else round(gain, 2),
+                "gain_pct": None if missing or missing_cost else round(gain_pct, 2),
+                "missing_cost": missing_cost,
                 "partial": bool(missing),
                 "missing_positions": missing,
                 "estimated": True,

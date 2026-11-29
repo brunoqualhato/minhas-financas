@@ -89,8 +89,8 @@ def test_automatic_price_comparison_and_daily_limit(db, owner, price, change, ex
     assert evaluate_rules(db, asset, quote, now) == 0
     if expected:
         notification = db.scalar(select(Notification))
-        assert "Cotação anterior: BRL 100.00" in notification.body
-        assert "Preço de mercado: BRL" in notification.body
+        assert "Cotação anterior: R$ 100,00" in notification.body
+        assert "Valor do ativo: R$" in notification.body
         assert "Fonte: mock" in notification.body
         tomorrow = now + timedelta(days=1)
         quote.quoted_at = tomorrow
