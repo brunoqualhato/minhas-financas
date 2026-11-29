@@ -1,17 +1,17 @@
 import { useState, useMemo } from "react";
-import { ChevronDown, FileText, Plus, Download, Search } from "lucide-react";
+import { ChevronDown, FileText, Plus, Download } from "lucide-react";
+import ReportFilters from "./ReportFilters.jsx";
+import Badge from "../../components/ui/Badge.jsx";
+import {
+  filterReports,
+  REPORT_KINDS,
+  REPORT_STATUSES,
+} from "../../lib/reportFilters.js";
 import Empty from "../../components/ui/Empty.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Pagination from "../../components/ui/Pagination.jsx";
 import { usePagination } from "../../lib/usePagination.js";
 import { date } from "../../lib/formatters.js";
-
-const REPORT_KINDS = {
-  demand: "Resumo sob demanda",
-  daily: "Fechamento diário",
-  weekly: "Resumo semanal",
-  monthly: "Resumo mensal",
-};
 
 function downloadReport(item) {
   const blob = new Blob([item.body], { type: "text/plain;charset=utf-8" });
@@ -35,6 +35,15 @@ function ReportItem({ item }) {
         <span>
           <strong>{kindLabel}</strong>
           <small>{date(item.created_at)}</small>
+          <Badge
+            tone={
+              { sent: "green", failed: "red", uncertain: "red" }[item.status] ||
+              ""
+            }
+          >
+            Telegram:{" "}
+            {REPORT_STATUSES[item.status || "unavailable"] || item.status}
+          </Badge>
         </span>
         <ChevronDown size={17} />
       </summary>
@@ -52,22 +61,22 @@ function ReportItem({ item }) {
 }
 
 export default function ReportsPage({ items, report }) {
-  const [search, setSearch] = useState("");
-  const [kindFilter, setKindFilter] = useState("all");
-
-  const filtered = useMemo(() => {
-    return items.filter((item) => {
-      const matchKind = kindFilter === "all" || item.kind === kindFilter;
-      const term = search.toLowerCase();
-      const matchSearch =
-        !search ||
-        item.body?.toLowerCase().includes(term) ||
-        REPORT_KINDS[item.kind]?.toLowerCase().includes(term);
-      return matchKind && matchSearch;
-    });
-  }, [items, kindFilter, search]);
-
+  const [filters, setFilters] = useState({
+    search: "",
+    kind: "all",
+    status: "all",
+    order: "newest",
+  });
+  const filtered = useMemo(
+    () => filterReports(items, filters),
+    [items, filters],
+  );
   const pagination = usePagination(filtered, 10);
+
+  function changeFilters(changes) {
+    setFilters((current) => ({ ...current, ...changes }));
+    pagination.setPage(1);
+  }
 
   return (
     <section className="panel">
@@ -81,35 +90,14 @@ export default function ReportsPage({ items, report }) {
         </Button>
       </div>
 
-      <div className="table-toolbar">
-        <div className="search">
-          <Search size={16} />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar no conteúdo dos relatórios"
-            aria-label="Buscar relatórios"
-          />
-        </div>
-        <div className="tabs">
-          {[
-            ["all", "Todos"],
-            ["daily", "Diários"],
-            ["weekly", "Semanais"],
-            ["monthly", "Mensais"],
-            ["demand", "Sob demanda"],
-          ].map(([val, label]) => (
-            <button
-              key={val}
-              className={kindFilter === val ? "active" : ""}
-              onClick={() => setKindFilter(val)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <small>{filtered.length} relatórios</small>
-      </div>
+      <ReportFilters
+        filters={filters}
+        onChange={changeFilters}
+        total={filtered.length}
+      />
+      <p className="report-scope">
+        Filtros aplicados aos últimos 60 relatórios disponíveis.
+      </p>
 
       {filtered.length ? (
         pagination.pagedItems.map((item) => (
@@ -117,7 +105,7 @@ export default function ReportsPage({ items, report }) {
         ))
       ) : (
         <Empty icon={FileText} title="Nenhum relatório encontrado">
-          Gere o primeiro resumo ou aguarde o fechamento programado.
+          Limpe os filtros, ajuste a busca ou gere um novo relatório.
         </Empty>
       )}
 

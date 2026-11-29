@@ -114,6 +114,8 @@ A rosca mantém cores por classe. As barras de resultado/impacto partem de um ei
 - `services/api.js` serializa objetos JSON uma vez e preserva FormData/AbortSignal. Mutações recebem objetos, não `JSON.stringify(...)`. Respostas com `ok: false` apresentam o erro mesmo quando o HTTP é 200.
 - `usePagination` pagina o conjunto recebido. O frontend não presume que endpoints limitados entregam o histórico inteiro; ampliar o lote/consultar páginas do servidor requer integração explícita.
 
+Em **Relatórios**, busca por tipo/conteúdo, tipo e status de envio ao Telegram podem ser combinados. A busca ignora acentos, caixa e espaços nas extremidades. A ordenação por data permite recentes ou antigos primeiro; alterar ou limpar filtros retorna à primeira página. Os controles operam sobre os últimos 60 relatórios retornados pela API. O status corresponde à notificação vinculada ao relatório; ausência dessa notificação aparece como **Sem registro de envio**.
+
 A proteção de origem é aplicada pela API. O navegador envia cookies na mesma origem e o backend compara `Origin` a `APP_ORIGIN`; o cliente não gera token CSRF próprio.
 
 ## Acessibilidade e verificação visual

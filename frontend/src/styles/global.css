@@ -1065,6 +1065,29 @@ tbody tr:hover {
   font-size: 9px;
   color: #929c84;
 }
+.report-filters {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.report-filters label {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.report-filters select {
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+.report-scope {
+  margin: 0 22px 16px;
+  color: #57644c;
+  font-size: 11px;
+}
 .search {
   display: flex;
   align-items: center;
