@@ -157,3 +157,29 @@ class QueueSettingsInput(Input):
     ai_queue_paused: bool = False
     ai_job_timeout_seconds: int = Field(default=120, ge=30, le=900)
     api_poll_interval_seconds: int = Field(default=120, ge=30, le=3600)
+
+
+class GoalInput(Input):
+    target: float = Field(gt=0, le=1_000_000_000_000)
+    monthly_contribution: float = Field(ge=0, le=1_000_000_000)
+    rate_mode: Literal["monthly", "cdi"] = "monthly"
+    monthly_return: float = Field(default=0, gt=-100, le=100)
+    cdi_annual: float = Field(default=0, ge=0, le=100)
+    cdi_percent: float = Field(default=100, ge=0, le=500)
+    tax_percent: float = Field(default=0, ge=0, le=100)
+    fixed_income: float = Field(default=0, ge=0, le=1_000_000_000_000)
+    other_funds: float = Field(default=0, ge=0, le=1_000_000_000_000)
+    cash: float = Field(default=0, ge=0, le=1_000_000_000_000)
+    receivables: float = Field(default=0, ge=0, le=1_000_000_000)
+    receivable_date: date
+
+
+class GoalSimulation(Input):
+    config: GoalInput
+    extra: float = Field(default=0, ge=0, le=1_000_000_000)
+
+
+class ContributionInput(Input):
+    reference: str = Field(min_length=1, max_length=80)
+    amount: Decimal = Field(gt=0, le=1_000_000_000, decimal_places=2)
+    paid_on: date

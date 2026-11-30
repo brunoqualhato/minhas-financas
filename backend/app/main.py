@@ -14,6 +14,7 @@ from .routers import (
     documents,
     events,
     integrations,
+    goals,
     notifications,
     portfolio,
     queue,
@@ -37,7 +38,7 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="Telegram Money", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Minhas Finanças", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     TrustedHostMiddleware,
     allowed_hosts=list(
@@ -75,6 +76,7 @@ app.include_router(treasury.router)
 app.include_router(reports.router)
 app.include_router(integrations.router)
 app.include_router(queue.router)
+app.include_router(goals.router)
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if (frontend_dist / "assets").is_dir():

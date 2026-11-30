@@ -61,7 +61,7 @@ def test_telegram(owner=Depends(current_owner), db=Depends(get_db)):
         f"test:{secrets.token_hex(12)}",
         "test",
         "Teste de conexão",
-        "✅ Telegram Money conectado. Esta é uma mensagem de teste solicitada pelo painel.",
+        "✅ Minhas Finanças conectado. Esta é uma mensagem de teste solicitada pelo painel.",
     )
     db.commit()
     return {"message": "Teste colocado na fila; respeita pausa, silêncio e limite de frequência"}

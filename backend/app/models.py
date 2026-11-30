@@ -222,3 +222,21 @@ class ResourceLease(Base):
     name: Mapped[str] = mapped_column(String(64), primary_key=True)
     token: Mapped[str] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class FinancialGoal(Base):
+    __tablename__ = "financial_goals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    config: Mapped[dict] = mapped_column(JSON)
+    baseline: Mapped[dict] = mapped_column(JSON)
+    created_on: Mapped[date] = mapped_column(Date)
+
+
+class GoalContribution(Base):
+    __tablename__ = "goal_contributions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    goal_id: Mapped[int] = mapped_column(ForeignKey("financial_goals.id", ondelete="CASCADE"), index=True)
+    reference: Mapped[str] = mapped_column(String(80), unique=True)
+    amount: Mapped[Decimal] = mapped_column(Numeric(22, 2))
+    paid_on: Mapped[date] = mapped_column(Date)
+    capital: Mapped[Decimal] = mapped_column(Numeric(22, 2))

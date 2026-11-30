@@ -1,4 +1,4 @@
-# Telegram Money
+# Minhas Finanças
 
 ## Escopo e estrutura
 

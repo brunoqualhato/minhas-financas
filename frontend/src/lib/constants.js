@@ -7,6 +7,7 @@ import {
   Sparkles,
   Wallet,
   Landmark,
+  Target,
 } from "lucide-react";
 
 export const CLASSES = {
@@ -43,6 +44,7 @@ export const STATUS = {
 };
 export const NAV = [
   ["overview", "Visão geral", LayoutDashboard],
+  ["goals", "Objetivos financeiros", Target],
   ["assets", "Meus ativos", Wallet],
   ["alerts", "Meus alertas", Bell],
   ["events", "Proventos", Landmark],

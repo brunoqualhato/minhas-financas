@@ -71,6 +71,7 @@ const props = {
 for (const [page, expected] of Object.entries({
   overview: "Seu radar está aqui",
   assets: "PETR4",
+  goals: "Carregando objetivo financeiro",
   alerts: "Regras de monitoramento",
   events: "Calendário de eventos",
   documents: "Informação com contexto",

@@ -10,7 +10,10 @@ import HistoryPage from "../features/notifications/HistoryPage.jsx";
 import TreasuryPage from "../features/treasury/TreasuryPage.jsx";
 import QueuePage from "../features/queue/QueuePage.jsx";
 
+import GoalsPage from "../features/goals/GoalsPage.jsx";
+
 const PAGES = {
+  goals: GoalsPage,
   assets: AssetsPage,
   alerts: AlertsPage,
   events: EventsPage,
@@ -67,6 +70,8 @@ export default function PageContent(props) {
             <p>
               {
                 {
+                  goals:
+                    "Planeje sua meta e acompanhe como os aportes mudam o prazo.",
                   assets: "Os investimentos que merecem a sua atenção.",
                   alerts:
                     "Escolha o que importa. Receba o sinal na hora certa.",

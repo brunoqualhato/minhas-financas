@@ -7,7 +7,7 @@ export default function Logo() {
         <TrendingUp size={22} />
       </span>
       <span>
-        telegram<span className="logo-light">money</span>
+        Minhas <span className="logo-light">Finanças</span>
         <small>SEU RADAR DE INVESTIMENTOS</small>
       </span>
     </div>

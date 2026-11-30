@@ -990,7 +990,7 @@ wheels = [
 ]
 
 [[package]]
-name = "telegram-money"
+name = "minhas-financas"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

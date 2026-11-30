@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Telegram Money · Setup Wizard
+Minhas Finanças · Setup Wizard
 Assistente interativo para diagnóstico de ambiente, configuração de credenciais,
 integrações (Telegram, brapi, IA local) e inicialização segura do sistema.
 """
@@ -45,7 +45,7 @@ class UI:
     @classmethod
     def banner(cls) -> None:
         print(f"\n{cls.CYAN}{cls.BOLD}┌─────────────────────────────────────────────────────────┐{cls.RESET}")
-        print(f"{cls.CYAN}{cls.BOLD}│                TELEGRAM MONEY · SETUP WIZARD            │{cls.RESET}")
+        print(f"{cls.CYAN}{cls.BOLD}│                MINHAS FINANÇAS · SETUP WIZARD            │{cls.RESET}")
         print(f"{cls.CYAN}{cls.BOLD}│         Assistente de Configuração do Ambiente          │{cls.RESET}")
         print(f"{cls.CYAN}{cls.BOLD}└─────────────────────────────────────────────────────────┘{cls.RESET}\n")
 
@@ -284,7 +284,7 @@ def test_telegram_bot_token(token: str) -> Tuple[bool, Optional[str], Optional[s
         return False, None, "Formato do token inválido (esperado ID:HASH)"
     url = f"https://api.telegram.org/bot{token}/getMe"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TelegramMoneySetup/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "MinhasFinancasSetup/1.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode())
             if data.get("ok"):
@@ -307,7 +307,7 @@ def test_brapi_token(token: str) -> Tuple[bool, Optional[str]]:
         return True, "Modo gratuito ativado (sem token)"
     url = f"https://brapi.dev/api/quote/PETR4?token={token}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TelegramMoneySetup/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "MinhasFinancasSetup/1.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             if resp.status == 200:
                 return True, "Token validado com sucesso na brapi.dev!"
@@ -324,7 +324,7 @@ def discover_lm_studio_models(base_url: str = "http://localhost:1235/v1") -> Lis
     """Busca modelos carregados no servidor LM Studio."""
     url = f"{base_url.rstrip('/')}/models"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TelegramMoneySetup/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "MinhasFinancasSetup/1.0"})
         with urllib.request.urlopen(req, timeout=3) as resp:
             data = json.loads(resp.read().decode())
             return [m.get("id") for m in data.get("data", []) if m.get("id")]
@@ -336,7 +336,7 @@ def discover_ollama_models(base_url: str = "http://localhost:11434") -> List[str
     """Busca modelos instalados no Ollama."""
     url = f"{base_url.rstrip('/')}/api/tags"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TelegramMoneySetup/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "MinhasFinancasSetup/1.0"})
         with urllib.request.urlopen(req, timeout=3) as resp:
             data = json.loads(resp.read().decode())
             return [m.get("name") for m in data.get("models", []) if m.get("name")]
@@ -350,7 +350,7 @@ def discover_ollama_models(base_url: str = "http://localhost:11434") -> List[str
 
 def prompt_owner_step(existing: Dict[str, str], quick: bool = False) -> Tuple[str, str]:
     UI.section(1 if quick else 2, 6, "Acesso do Proprietário (Administrador)")
-    print("O Telegram Money é um sistema pessoal com painel privado.")
+    print("O Minhas Finanças é um sistema pessoal com painel privado.")
 
     default_email = existing.get("OWNER_EMAIL", "voce@example.com")
     while True:
@@ -539,7 +539,7 @@ def build_env_content(cfg: Dict[str, Any]) -> str:
     """Gera o conteúdo final formatado para o arquivo .env."""
     lines = [
         "# =============================================================================",
-        "# Telegram Money · Configuração de Ambiente",
+        "# Minhas Finanças · Configuração de Ambiente",
         "# Gerado automaticamente pelo Setup Wizard com permissão estrita (0600).",
         "# Nunca versione este arquivo nem compartilhe credenciais.",
         "# =============================================================================",
@@ -666,7 +666,7 @@ def start_docker_services(has_telegram: bool) -> bool:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Telegram Money · Setup Wizard")
+    parser = argparse.ArgumentParser(description="Minhas Finanças · Setup Wizard")
     parser.add_argument("--check-only", action="store_true", help="Executa apenas diagnóstico do ambiente")
     parser.add_argument("--quick", action="store_true", help="Modo rápido: configura apenas e-mail e senha")
     parser.add_argument("-y", "--yes", action="store_true", help="Aceita padrões não interativos onde aplicável")

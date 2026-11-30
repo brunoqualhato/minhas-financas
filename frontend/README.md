@@ -1,4 +1,4 @@
-# Frontend · Telegram Money
+# Frontend · Minhas Finanças
 
 Painel em React 19, JavaScript e Vite. A integração React do Vite oferece transformação JSX automática e Fast Refresh. A interface existente está organizada por funcionalidade, com componentes compartilhados e lógica de coordenação em hooks.
 
@@ -127,3 +127,29 @@ Os controles de gráfico usam labels, botões com `aria-pressed`, selects nativo
 Para conferir o visual, compile o painel e use a demonstração em banco isolado conforme o [README principal](../README.md#desenvolvimento-e-demonstração). Não use scripts de captura que se conectem ao banco pessoal apenas para gerar imagens de documentação. As capturas antigas em `docs/screenshots/` não comprovam o layout atual.
 
 Os testes de cálculo estão em `tests/portfolio.test.js`; renderização/estados, em `tests/views.test.js`; serialização/erros, em `tests/api.test.js`; limites obrigatórios, em `tests/lint.test.js`. Testes de renderização não substituem inspeção no navegador. A validação registrada em [situação da implementação](../docs/implementacao.md#evidências-da-revisão-de-14112026) documenta o que foi observado, sem afirmar cobertura de código de 100%.
+
+### Objetivos financeiros
+
+A tela `features/goals/` usa `/api/goals` para salvar o objetivo e consultar a
+projeção calculada no backend. `POST /api/goals/simulate` permite testar premissas
+ou um aporte extra sem alterar saldos. Os dias apresentados interpolam somente
+os juros dentro de cada período mensal; aportes são creditados no fim do período.
+O prazo aparece em anos, meses e dias, com data completa e limite de 1.200 meses.
+
+O patrimônio vem das posições cotadas em BRL mais os saldos manuais exclusivos de
+renda fixa, fundos externos e caixa. Os registros de aportes são informativos:
+primeiro atualize a carteira/saldos e depois registre o aporte. Nunca se adiciona
+o histórico novamente ao patrimônio. Os saldos manuais devem ser reconciliados
+pelo usuário; a calculadora não importa transações de corretoras.
+
+O primeiro salvamento congela patrimônio, meta e premissas do plano original.
+Salvamentos posteriores preservam essa referência. A antecipação compara datas
+absolutas (meses aproximados de 30,4375 dias); inclui efeitos de mercado e de
+mudanças nas premissas. Metas diferentes não permitem essa comparação.
+
+Proventos usam um montante líquido e uma data informados após conferir a
+eligibilidade no calendário existente. Não há inferência pela posição atual.
+São recebidos uma única vez no fechamento mensal que contém a data. Datas
+anteriores à posição atual não entram na projeção e precisam ser reconciliadas
+no patrimônio. A rentabilidade deve excluir esses proventos para evitar dupla
+contagem. Não se supõe recorrência de distribuições futuras.

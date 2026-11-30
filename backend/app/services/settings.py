@@ -83,7 +83,7 @@ def test_telegram_token_live(token: str) -> dict:
         return {"ok": False, "error": "Formato de token inválido. O token deve seguir o formato 123456789:ABCdef..."}
     url = f"https://api.telegram.org/bot{token}/getMe"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "TelegramMoney/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "MinhasFinancas/1.0"})
         with urllib.request.urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode())
             if data.get("ok"):

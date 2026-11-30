@@ -1,4 +1,4 @@
-# Arquitetura do Telegram Money
+# Arquitetura do Minhas Finanças
 
 Revisão documental: 14/11/2026. Este documento descreve o código atual. Instalação e recuperação estão no [README](../README.md); limites funcionais, na [matriz de implementação](implementacao.md).
 
@@ -181,3 +181,26 @@ Os métodos, schemas e respostas estão no [OpenAPI local](http://localhost:8000
 - Backups/restauração são scripts manuais. Cotações têm retenção de 400 dias; documentos, eventos e auditoria não têm expurgo automático. A publicação externa exige uma implantação própria com HTTPS e proxy.
 
 Não há medição que sustente promessas de latência, memória, disponibilidade ou cobertura de código. Mudanças futuras devem partir de necessidades observadas; conectores CVM/exterior, calendário B3, retorno total e operação de backups permanecem pendências explícitas.
+
+### Calculadora de objetivos financeiros
+
+`routers/goals.py` aplica a autenticação proprietária e a mesma proteção global de
+origem às mutações. `services/goals.py` concentra a simulação mensal e reutiliza
+`portfolio_snapshot`, excluindo posições sem cotação em BRL com aviso de cobertura.
+A migration `f5a6b7c8d9e0` cria `financial_goals` (plano atual e referência original)
+e `goal_contributions` (referência única, valor, data e patrimônio no registro).
+O aplicativo pessoal mantém um objetivo compartilhado pela conta proprietária.
+
+Rotas: `GET/PUT /api/goals`, `POST /api/goals/simulate` e
+`POST /api/goals/contributions`. Nenhuma dessas rotas chama provedores externos,
+executa ordens ou envia mensagens. A projeção usa taxas constantes e valores
+nominais; CDI anual é informado manualmente e convertido por
+`((1 + CDI/100)^(1/12) - 1) * percentual/100`. O desconto configurado incide sobre
+juros positivos; não reproduz tributação real, IOF, custos ou resgates por ativo.
+Não há nova variável de ambiente. Atualize o esquema com `cd backend && uv run
+alembic upgrade head` antes de usar a nova tela.
+
+O projeto se chama **Minhas Finanças**. Os identificadores existentes de Compose
+(`telegram-money`), imagem, banco (`telegram_money`), arquivos SQLite e locks Redis
+são mantidos por compatibilidade com instalações e volumes existentes. A mudança
+de nome não exige migração ou renomeação dos dados.

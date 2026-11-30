@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ponto de entrada para o assistente de configuração (Setup Wizard) do Telegram Money."""
+"""Ponto de entrada para o assistente de configuração (Setup Wizard) do Minhas Finanças."""
 from pathlib import Path
 import sys
 

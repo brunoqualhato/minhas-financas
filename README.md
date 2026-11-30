@@ -1,4 +1,4 @@
-# Telegram Money · Carteira de investimentos e alertas no Telegram
+# Minhas Finanças · Carteira de investimentos e alertas no Telegram
 
 Acompanhe seus investimentos em um painel privado e receba no Telegram alertas de alta, queda e notícias com resumos de IA local. Importe sua posição da B3, entenda o resultado da carteira e visualize o impacto de oscilações nos seus ativos.
 
@@ -16,6 +16,8 @@ Acompanhe seus investimentos em um painel privado e receba no Telegram alertas d
 
 O projeto está em desenvolvimento. Cotações podem estar atrasadas; cobertura e disponibilidade dependem das fontes. Gráficos e relatórios não representam retorno total nem reconstroem operações passadas.
 
+Repositório: [brunoqualhato/minhas-financas](https://github.com/brunoqualhato/minhas-financas).
+
 ## Documentação
 
 | Documento                                                 | Conteúdo                                                        |
@@ -31,6 +33,7 @@ O projeto está em desenvolvimento. Cotações podem estar atrasadas; cobertura 
 | Tela            | O que oferece                                                                                                                            |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Visão geral     | Patrimônio em BRL, custo informado, resultado, variação diária e cobertura dos dados; seis gráficos e consulta interativa nos históricos |
+| Objetivos financeiros | Meta em reais, prazo em anos/meses/dias, CDI ou taxa mensal, cenários, proventos confirmados e histórico de aportes sem dupla contagem |
 | Meus ativos     | Cadastro, edição, listas, quantidade, preço médio e importação B3 `.xlsx`/`.csv`; até 50 ativos pela API                                 |
 | Meus alertas    | Perfil automático de preço/notícias, preço acima/abaixo, alta/queda diária, oscilação absoluta e extremos de 52 semanas; pausa e rearme                                       |
 | Proventos       | Eventos, datas com/ex/pagamento, fontes e atualização manual                                                                             |
