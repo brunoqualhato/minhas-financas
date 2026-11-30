@@ -1,3 +1,4 @@
+import NumberInput from "../../components/ui/NumberInput.jsx";
 import { useState } from "react";
 import Field from "../../components/ui/Field.jsx";
 import Button from "../../components/ui/Button.jsx";
@@ -5,9 +6,10 @@ import { money } from "../../lib/formatters.js";
 import { initialGoal, goalDate as date } from "./goalDuration.js";
 
 export default function GoalContributions({ history, record, busy }) {
+  const [amount, setAmount] = useState(0);
   const [reference, setReference] = useState("");
   return (
-    <section className="panel">
+    <section className="panel goal-panel">
       <h3>Aportes efetivamente realizados</h3>
       <p>
         Primeiro atualize as quantidades em Meus ativos ou os saldos manuais e
@@ -19,9 +21,10 @@ export default function GoalContributions({ history, record, busy }) {
           event.preventDefault();
           const form = event.currentTarget;
           const fields = Object.fromEntries(new FormData(form));
-          if (await record({ ...fields, amount: Number(fields.amount) })) {
+          if (await record({ ...fields, amount })) {
             form.reset();
             setReference("");
+            setAmount(0);
           }
         }}
       >
@@ -37,13 +40,13 @@ export default function GoalContributions({ history, record, busy }) {
             />
           </Field>
           <Field label="Valor realizado (R$)">
-            <input
+            <NumberInput
               name="amount"
-              type="number"
               required
-              min="0.01"
-              max="1000000000"
-              step="0.01"
+              min={0.01}
+              max={1e9}
+              value={amount}
+              onValueChange={setAmount}
             />
           </Field>
           <Field label="Data do aporte">

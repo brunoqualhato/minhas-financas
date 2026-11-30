@@ -132,3 +132,4 @@ def test_goal_migration_roundtrip(tmp_path):
     with sqlite3.connect(database) as connection:
         assert connection.execute("SELECT COUNT(*) FROM financial_goals").fetchone() == (0,)
         assert connection.execute("SELECT COUNT(*) FROM goal_contributions").fetchone() == (0,)
+        assert connection.execute("SELECT COUNT(*) FROM portfolio_imports").fetchone() == (0,)

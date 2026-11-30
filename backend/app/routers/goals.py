@@ -7,6 +7,7 @@ from ..crud import audit
 from ..db import get_db
 from ..models import FinancialGoal, GoalContribution
 from ..schemas import ContributionInput, GoalInput, GoalSimulation
+from ..services.import_comparison import import_history
 from ..services.goals import capital_snapshot, projection, simulate, today
 
 router = APIRouter(tags=["goals"])
@@ -23,7 +24,8 @@ def read_goal(owner=Depends(current_owner), db=Depends(get_db)):
         return None
     history = db.scalars(select(GoalContribution).where(GoalContribution.goal_id == goal.id)
                          .order_by(GoalContribution.paid_on.desc(), GoalContribution.id.desc())).all()
-    return {**projection(db, goal, goal.config, today(owner)), "history": jsonable_encoder(history)}
+    return {**projection(db, goal, goal.config, today(owner)), "history": jsonable_encoder(history),
+            "imports": import_history(db)}
 
 
 @router.put("/api/goals")
@@ -51,7 +53,8 @@ def save_goal(data: GoalInput, owner=Depends(current_owner), db=Depends(get_db))
 
 @router.post("/api/goals/simulate")
 def preview(data: GoalSimulation, owner=Depends(current_owner), db=Depends(get_db)):
-    return projection(db, get_goal(db), data.config.model_dump(mode="json"), today(owner), data.extra)
+    return {**projection(db, get_goal(db), data.config.model_dump(mode="json"), today(owner), data.extra),
+            "imports": import_history(db)}
 
 
 @router.post("/api/goals/contributions", status_code=201)

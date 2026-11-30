@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from .auth import hash_password
 from .db import SessionLocal
 from .models import Asset, AuditLog, AuthSession, Owner
+from .services.import_comparison import position_state, record_import
 from .services.portfolio import parse_b3_position
 
 
@@ -44,6 +45,7 @@ def main():
             raise SystemExit("Nenhum ativo encontrado no arquivo.")
         with SessionLocal() as db:
             existing = {a.ticker: a for a in db.scalars(select(Asset)).all()}
+            before = position_state(db)
             created = updated = 0
             for it in items:
                 ticker = it["ticker"]
@@ -71,6 +73,7 @@ def main():
 
                     add_default_rule(db, asset)
                     created += 1
+            record_import(db, before, db.scalar(select(Owner)))
             db.commit()
             print(f"Sucesso: {created} novos ativos criados, {updated} atualizados.")
 

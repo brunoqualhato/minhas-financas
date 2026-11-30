@@ -213,3 +213,32 @@ interceptar 404 de API ou assets. O login permanece necessário para os dados;
 acessar diretamente `/objetivos` preserva esse destino após a autenticação.
 O mapa do frontend está em `frontend/src/lib/routes.js`; ao adicionar uma tela,
 registre também seu caminho no final de `backend/app/main.py`.
+
+### Histórico dos comparativos de importação
+
+A migration `a6b7c8d9e0f1` adiciona `portfolio_imports`, com timestamp e resumo
+JSON das quantidades, avaliação e efeito no prazo da meta. O serviço
+`import_comparison.py` captura a posição antes da alteração e grava o resultado
+na mesma transação do importador; falhas não deixam histórico parcial. O mesmo
+serviço atende API e CLI. O arquivo bruto e seu nome não são armazenados nessa
+tabela. `overview.latest_import`, `goals.imports` e a resposta
+`assets/import-b3.comparison` expõem os dados sob a autenticação existente.
+Atualize com `cd backend && uv run alembic upgrade head`.
+
+### Build no GitHub
+
+`.github/workflows/build.yml` executa verificações de frontend/backend, constrói
+a imagem Docker Linux amd64 e exporta um `.tar.gz` com checksum. O workflow é
+manual e usa somente permissão de leitura no repositório. Dispare com:
+
+```bash
+gh workflow run build.yml --repo brunoqualhato/minhas-financas --ref main
+gh run list --repo brunoqualhato/minhas-financas --workflow build.yml
+```
+
+O artefato `minhas-financas-build` é retido por sete dias. Releases podem anexar
+o arquivo para download permanente. Para carregar uma build baixada, valide
+`sha256sum -c SHA256SUMS` e use `docker load -i minhas-financas-linux-amd64.tar.gz`.
+A imagem mantém o nome `telegram-money:local` usado pelo Compose. Uma build
+Linux amd64 precisa de emulação em hosts ARM; a build local do Compose continua
+usando a arquitetura do host. Mantenha `.env` e volumes locais fora da release.

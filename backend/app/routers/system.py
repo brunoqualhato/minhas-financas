@@ -20,7 +20,7 @@ def require_initial_setup(db=Depends(get_db)):
 @router.get("/health")
 def health(db=Depends(get_db)):
     db.execute(text("SELECT 1"))
-    return {"status": "ok", "version": "0.1.0"}
+    return {"status": "ok", "version": "0.2.0"}
 
 
 @router.get("/api/setup")

@@ -240,3 +240,10 @@ class GoalContribution(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(22, 2))
     paid_on: Mapped[date] = mapped_column(Date)
     capital: Mapped[Decimal] = mapped_column(Numeric(22, 2))
+
+
+class PortfolioImport(Base):
+    __tablename__ = "portfolio_imports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    summary: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

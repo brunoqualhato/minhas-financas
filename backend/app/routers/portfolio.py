@@ -10,6 +10,7 @@ from ..db import get_db, utcnow
 from ..models import AlertRule, Asset, Notification, ProviderState, Quote
 from ..schemas import AssetInput
 from ..services.alerts import add_default_rule
+from ..services.import_comparison import import_history, position_state, record_import
 from ..services.portfolio import parse_b3_position, portfolio_history, portfolio_snapshot
 
 router = APIRouter(tags=["portfolio"])
@@ -20,6 +21,7 @@ def overview(owner=Depends(current_owner), db=Depends(get_db)):
     snapshot = portfolio_snapshot(db)
     snapshot.update(
         {
+            "latest_import": next(iter(import_history(db, 1)), None),
             "active_rules": db.scalar(
                 select(func.count()).select_from(AlertRule).where(AlertRule.enabled.is_(True))
             ),
@@ -87,6 +89,7 @@ def import_b3(
             422,
             f"Esta versão pessoal suporta até 50 ativos. A carteira já possui {len(existing)} ativos e o arquivo contém {len(new_items)} novos (total: {len(existing) + len(new_items)}).",
         )
+    before = position_state(db)
     created_count = 0
     updated_count = 0
     for it in items:
@@ -112,6 +115,7 @@ def import_b3(
             db.add(asset)
             add_default_rule(db, asset)
             created_count += 1
+    comparison = record_import(db, before, owner)
     audit(
         db,
         "asset.import_b3",
@@ -119,6 +123,7 @@ def import_b3(
     )
     db.commit()
     return {
+        "comparison": comparison,
         "imported": created_count,
         "updated": updated_count,
         "total": created_count + updated_count,

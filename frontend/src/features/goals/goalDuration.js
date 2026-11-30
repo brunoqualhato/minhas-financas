@@ -20,7 +20,9 @@ export function goalDuration(start, end) {
     from.getUTCMonth();
   if (shiftMonths(from, months) > to) months -= 1;
   const days = Math.round((to - shiftMonths(from, months)) / 86400000);
-  return `${Math.floor(months / 12)} anos, ${months % 12} meses e ${days} dias`;
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return `${years} ${years === 1 ? "ano" : "anos"}, ${rest} ${rest === 1 ? "mês" : "meses"} e ${days} ${days === 1 ? "dia" : "dias"}`;
 }
 
 export function initialGoal() {

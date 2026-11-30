@@ -170,3 +170,24 @@ não usam fallback genérico. Sem sessão, a tela de login preserva o destino da
 O cliente HTTP preserva JSON `null` em respostas bem-sucedidas, inclusive no
 primeiro acesso a `/api/goals`. A tela cria o formulário inicial nesse caso;
 falhas de carregamento exibem erro e uma opção de tentar novamente.
+
+### Campos e comparativo das importações
+
+A tela de Objetivos apresenta resumo, prazo e progresso antes dos formulários,
+com cenários e gráfico sempre visíveis. Campos de dinheiro e taxas usam
+`NumberInput`: vírgula decimal, separadores de milhar e unidades visíveis. O valor
+salvo na API continua numérico; limites e entradas inválidas são validados.
+
+Cada importação B3, pelo painel ou CLI, grava um comparativo persistido de
+quantidades anteriores/atuais. A modal exibe o resultado e a tela de Objetivos
+mostra a última importação imediatamente, inclusive sem objetivo salvo. As dez
+últimas comparações ficam disponíveis junto à meta; registros anteriores
+permanecem no banco. Não se reconstrói retrospectivamente importações antigas.
+
+Entradas/saídas são **estimativas de mudança de posição**, avaliadas ao mesmo
+preço antes e depois, e não confirmação de dinheiro novo. Usam cotação BRL ou,
+na falta dela, custo conhecido identificado como estimativa. Itens sem ambos
+ficam sem valor estimado. Somente posições cotadas entram na projeção da meta.
+O comparativo de prazo congela as premissas no momento da importação. Não altera
+a referência do plano original nem cria aportes manuais; reimportação idêntica
+produz diferença zero. Ativos ausentes do arquivo continuam preservados.
