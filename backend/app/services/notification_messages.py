@@ -1,6 +1,7 @@
 """Conteúdo dos alertas e apresentação segura no Telegram."""
 from datetime import timedelta
 from decimal import Decimal
+from email.utils import parsedate_to_datetime
 import re
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
@@ -49,6 +50,21 @@ def short_text(text, limit=3800):
     return clipped
 
 
+def quote_is_current(quote, now=None):
+    return bool(quote and quote.source != "open-b3" and quote.quoted_at and
+                -timedelta(minutes=2) <= (now or utcnow()) - aware(quote.quoted_at) <= timedelta(minutes=15))
+
+
+def news_is_current(text, now=None):
+    match = re.search(r"^Data: (.+)$", text, re.M)
+    try:
+        published = parsedate_to_datetime(match[1]) if match else None
+        return bool(published and published.tzinfo and
+                    -timedelta(minutes=5) <= (now or utcnow()) - published <= timedelta(hours=24))
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
 def asset_context(db, asset, quote=None):
     from .portfolio import portfolio_snapshot
 
@@ -57,10 +73,10 @@ def asset_context(db, asset, quote=None):
     lines = [f"{ASSET_LABELS.get(asset.asset_class, 'Ativo')} · {asset.name or asset.ticker}"]
     if not quote:
         return "\n".join(lines + ["Cotação indisponível; posição não avaliada."])
+    if not quote_is_current(quote):
+        return "\n".join(lines + ["⚠ Cotação atrasada ou sem horário confiável; valores omitidos."])
     lines += [f"💵 Valor do ativo: {money(quote.price, quote.currency)} · dia {number(quote.change_pct, signed=True)}%",
               f"{local_time(db, quote.quoted_at)} · Fonte: {quote.source}"]
-    if utcnow() - aware(quote.quoted_at) > timedelta(minutes=15):
-        lines.append("⚠ Cotação atrasada.")
     if asset.quantity <= 0:
         lines.append("👀 Apenas acompanhado; sem posição na carteira.")
         return "\n".join(lines)
@@ -122,7 +138,7 @@ def recent_summary(db, ticker):
         Document.ticker == ticker, Document.status == "ready", Document.summary.is_not(None),
         Document.created_at >= utcnow() - timedelta(hours=24),
     ).order_by(Document.created_at.desc()).limit(1))
-    if not document:
+    if not document or (document.kind == "noticia" and not news_is_current(document.text)):
         return ""
     return f"\n\n🗞 Contexto recente · {document.title}\n{summary_lines(document)}\nFonte: {document.source_url}"
 

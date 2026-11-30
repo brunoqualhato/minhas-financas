@@ -76,9 +76,10 @@ def test_equal_quiet_hours_disable_silence(owner):
 
 
 @pytest.mark.parametrize("price,change,expected", [(100, 3, 1), (103, 0, 1), (97, 0, 1), (101, 1, 0)])
-def test_automatic_price_comparison_and_daily_limit(db, owner, price, change, expected):
+def test_automatic_price_comparison_and_daily_limit(db, owner, monkeypatch, price, change, expected):
     asset = make_asset(db)
     now = datetime(2026, 11, 28, 15, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.services.notification_messages.utcnow", lambda: now)
     db.add(Quote(asset_id=asset.id, price=100, change_pct=0, quoted_at=now - timedelta(minutes=2)))
     rule = AlertRule(asset_id=asset.id, kind="automatic", threshold=3)
     db.add(rule)

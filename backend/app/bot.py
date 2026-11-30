@@ -1,5 +1,4 @@
 import asyncio
-from datetime import timedelta
 from zoneinfo import ZoneInfo
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import CommandStart
@@ -10,7 +9,7 @@ from .config import settings
 from .db import SessionLocal, utcnow
 from .models import AlertRule, Asset, AuditLog, CorporateAction, Owner, TelegramLink, TreasuryRate
 from .services.alerts import latest_quote
-from .services.notification_messages import date_label, local_time, money, number, short_text, unit_amount
+from .services.notification_messages import date_label, local_time, money, number, quote_is_current, short_text, unit_amount
 from .services.reports import build_report
 from .services.settings import get_app_setting
 
@@ -75,11 +74,11 @@ def command_response(chat_id, text):
             quote = latest_quote(db, asset.id) if asset else None
             if not quote:
                 return "Ativo não acompanhado ou ainda sem cotação. Confira o painel e o status da fonte de dados."
-            delayed = utcnow() - quote.quoted_at.replace(tzinfo=utcnow().tzinfo) > timedelta(minutes=15)
+            if not quote_is_current(quote):
+                return f"📈 {asset.ticker}\n\nCotação atual indisponível; preço antigo ou sem horário confiável omitido."
             return (
                 f"📈 {asset.ticker}\n\n{money(quote.price, quote.currency)} · dia {number(quote.change_pct, signed=True)}%\n"
                 f"{local_time(db, quote.quoted_at)} · {quote.source}"
-                + ("\n⚠ Cotação atrasada" if delayed else "")
             )
         if command == "proventos":
             rows = db.scalars(

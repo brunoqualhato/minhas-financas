@@ -110,3 +110,15 @@ def test_truncation_preserves_complete_lines_and_unicode():
     assert len(short_text("📈" * 5000).encode("utf-16-le")) // 2 < 4096
     assert unit_amount(None) == "valor não informado"
     assert unit_amount(Decimal("0.00000001")) == "R$ 0,00000001 por unidade"
+
+
+@pytest.mark.parametrize("source,age", [("mock", 60), ("mock", -5), ("open-b3", 0)])
+def test_quote_command_omits_unreliable_prices(db, command, source, age):
+    asset = add_position(db, "TEST3")
+    quote = db.scalar(select(Quote).where(Quote.asset_id == asset.id))
+    quote.source = source
+    quote.quoted_at = utcnow() - timedelta(minutes=age)
+    db.commit()
+    text = command("/cotacao TEST3")
+    assert "Cotação atual indisponível" in text
+    assert "12,00" not in text

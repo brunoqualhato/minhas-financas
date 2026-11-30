@@ -99,55 +99,29 @@ def fetch_open_quote(ticker: str, asset_class: str = "acao", client: httpx.Clien
     own = client is None
     c = client or open_http_client()
     try:
-        sec = (
-            "fundos-imobiliarios"
-            if asset_class == "fii"
-            else ("bdrs" if asset_class == "bdr" else ("etfs" if asset_class == "etf" else "acoes"))
+        # O HTML anterior não informava o horário do preço; a coleta não é uma cotação nova.
+        symbol = f"{ticker}.SA"
+        resp = c.get(
+            f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}",
+            params={"interval": "1d", "range": "1d"},
+            headers={"User-Agent": "Mozilla/5.0"},
         )
-        url = f"https://statusinvest.com.br/{sec}/{ticker.lower()}"
-        resp = c.get(url)
-        if resp.status_code != 200 and sec != "acoes":
-            resp = c.get(f"https://statusinvest.com.br/acoes/{ticker.lower()}")
-        if resp.status_code != 200:
+        resp.raise_for_status()
+        result = resp.json()["chart"]["result"]
+        if not result:
             return None
-        text = resp.text
-        m_price = re.search(r'Valor atual.*?<strong class="value">([^<]+)</strong>', text, re.S | re.I)
-        if not m_price:
-            return None
-        price = Decimal(m_price.group(1).strip().replace(".", "").replace(",", "."))
-
-        change_pct = Decimal(0)
-        m_var = re.search(
-            r'Variação do valor do ativo com base no dia anterior.*?class="material-icons[^"]*">([^<]+)</i>.*?<b class="v-align-middle">([^<]+)</b>',
-            text,
-            re.S | re.I,
-        )
-        if m_var:
-            direction = m_var.group(1).strip()
-            val_str = m_var.group(2).strip().replace("%", "").replace(".", "").replace(",", ".")
-            change_pct = Decimal(val_str)
-            if "down" in direction:
-                change_pct = -change_pct
-
-        low_52w = high_52w = None
-        m_low = re.search(r'M[íi]n\. 52 semanas.*?<strong class="value">([^<]+)</strong>', text, re.S | re.I)
-        if m_low:
-            low_52w = Decimal(m_low.group(1).strip().replace(".", "").replace(",", "."))
-        m_high = re.search(r'M[áa]x\. 52 semanas.*?<strong class="value">([^<]+)</strong>', text, re.S | re.I)
-        if m_high:
-            high_52w = Decimal(m_high.group(1).strip().replace(".", "").replace(",", "."))
-
-        return dict(
-            price=price,
-            change_pct=change_pct,
-            currency="BRL",
-            day_high=None,
-            day_low=None,
-            high_52w=high_52w,
-            low_52w=low_52w,
-            quoted_at=utcnow(),
-            source="open-b3",
-        )
+        meta = result[0]["meta"]
+        if meta.get("symbol") != symbol or meta.get("currency") != "BRL":
+            raise ValueError("Ticker ou moeda divergente na fonte aberta")
+        price, previous = number(meta.get("regularMarketPrice")), number(meta.get("chartPreviousClose"))
+        if price is None or previous is None or previous <= 0:
+            raise ValueError("Cotação aberta incompleta")
+        values = parse_quote({
+            **meta,
+            "regularMarketChangePercent": (price / previous - 1) * 100,
+        })
+        values["source"] = "yahoo"
+        return values
     finally:
         if own:
             c.close()
@@ -426,7 +400,7 @@ def fetch_open_news(ticker: str, limit: int = 5, client: httpx.Client | None = N
     own = client is None
     c = client or open_http_client()
     try:
-        url = f"https://news.google.com/rss/search?q={ticker}+mercado+financeiro&hl=pt-BR&gl=BR&ceid=BR:pt-419"
+        url = f"https://news.google.com/rss/search?q={ticker}+mercado+financeiro+when:1d&hl=pt-BR&gl=BR&ceid=BR:pt-419"
         resp = c.get(url)
         if resp.status_code != 200:
             return []

@@ -1,10 +1,9 @@
-from datetime import timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 from sqlalchemy import select
 from ..db import aware, utcnow
 from ..models import AlertRule, Notification, Owner, Quote
-from .notification_messages import asset_context, local_time, money, number, recent_summary
+from .notification_messages import asset_context, local_time, money, number, quote_is_current, recent_summary
 
 KINDS = {
     "automatic": "🔔 Perfil automático",
@@ -60,9 +59,7 @@ def matches(rule, quote):
 def evaluate_rules(db, asset, quote, now=None):
     now = now or utcnow()
     # Cotações atrasadas são exibidas, mas não disparam novos alertas.
-    if now - aware(quote.quoted_at) > timedelta(minutes=15) or aware(quote.quoted_at) > now + timedelta(
-        minutes=2
-    ):
+    if not quote_is_current(quote, now):
         return 0
     count = 0
     rules = db.scalars(

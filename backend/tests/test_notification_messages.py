@@ -1,6 +1,7 @@
 """Alertas enriquecidos com carteira fictícia, IA e Telegram simulados."""
 from datetime import timedelta
 from decimal import Decimal
+from email.utils import format_datetime
 import json
 
 import httpx
@@ -34,7 +35,7 @@ def news(db):
     return save_document(db, DocumentInput(
         ticker="TEST3", title="TEST3 divulga resultados trimestrais",
         kind="noticia", source_url="https://example.com/noticia?origem=rss&artigo=123",
-        text=FACT * 3, incomplete=True,
+        text=f"{FACT * 3}\nData: {format_datetime(utcnow())}", incomplete=True,
     ))
 
 

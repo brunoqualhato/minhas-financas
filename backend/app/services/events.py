@@ -7,6 +7,15 @@ from .alerts import enqueue
 from .notification_messages import date_label, unit_amount
 
 
+def event_is_current(event, today):
+    if event.payment_date and event.payment_date < today:
+        return False
+    return bool(
+        (event.announced_on and today - timedelta(days=1) <= event.announced_on <= today)
+        or any(value and value >= today for value in (event.com_date, event.ex_date, event.payment_date))
+    )
+
+
 def upsert_event(db, data, notify=True):
     values = data.model_dump()
     row = db.scalar(
@@ -26,12 +35,7 @@ def upsert_event(db, data, notify=True):
     owner = db.scalar(select(Owner))
     tracked = db.scalar(select(Asset.id).where(Asset.ticker == row.ticker))
     today = utcnow().astimezone(ZoneInfo(owner.timezone if owner else "America/Sao_Paulo")).date()
-    relevant = (
-        changed
-        or (row.announced_on and row.announced_on >= today - timedelta(days=1))
-        or (row.payment_date and row.payment_date >= today)
-    )
-    if notify and owner and owner.event_alerts and tracked and relevant:
+    if notify and owner and owner.event_alerts and tracked and event_is_current(row, today):
         title = f"💰 {'Atualização' if changed else 'Novo evento'} · {row.ticker} · {row.kind}"
         status = {"confirmed": "confirmado", "cancelled": "cancelado"}.get(row.status, row.status)
         body = (

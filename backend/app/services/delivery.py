@@ -1,13 +1,43 @@
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 import httpx
 from sqlalchemy import func, select
 from ..config import settings
-from ..db import utcnow
-from ..models import Document, Notification, Owner
+from ..db import aware, utcnow
+from ..models import Asset, CorporateAction, Document, Notification, Owner, Quote
 from .alerts import is_quiet
+from .events import event_is_current
 from .providers import state
 from .settings import get_app_setting
-from .notification_messages import document_message, telegram_content
+from .notification_messages import document_message, news_is_current, quote_is_current, telegram_content
+
+
+def notification_is_current(db, item, owner):
+    now = utcnow()
+    parts = item.event_key.split(":")
+    if parts[0] in ("document", "summary"):
+        document = db.get(Document, int(parts[1])) if len(parts) == 2 and parts[1].isdigit() else None
+        return bool(document and (document.kind != "noticia" or news_is_current(document.text, now)))
+    if parts[0] in ("event", "reminder"):
+        event = db.get(CorporateAction, int(parts[1])) if len(parts) > 1 and parts[1].isdigit() else None
+        today = now.astimezone(ZoneInfo(owner.timezone)).date()
+        if not event or parts[-1] != f"v{event.revision}" or not event_is_current(event, today):
+            return False
+        if parts[0] == "reminder":
+            return (len(parts) == 5 and parts[2] in ("com_date", "payment_date") and
+                    event.status == "confirmed" and
+                    getattr(event, parts[2]) == today + timedelta(days=1))
+        return True
+    if item.category == "price":
+        if not -timedelta(minutes=2) <= now - aware(item.created_at) <= timedelta(minutes=15):
+            return False
+        if item.ticker:
+            quote = db.scalar(select(Quote).join(Asset).where(
+                Asset.ticker == item.ticker, Quote.source == item.source,
+                Quote.collected_at <= item.created_at,
+            ).order_by(Quote.quoted_at.desc()).limit(1))
+            return quote_is_current(quote, now)
+    return True
 
 
 def send_pending(db, client=None):
@@ -53,6 +83,10 @@ def send_pending(db, client=None):
             )
             if not item:
                 break
+            if not notification_is_current(db, item, owner):
+                item.status, item.error = "cancelled", "Conteúdo antigo ou substituído; envio descartado."
+                db.commit()
+                continue
             if item.event_key.startswith(("document:", "summary:")):
                 document_id = item.event_key.split(":", 1)[1]
                 document = db.get(Document, int(document_id)) if document_id.isdigit() else None
