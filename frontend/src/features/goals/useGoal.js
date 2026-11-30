@@ -11,6 +11,8 @@ function validateConfig(config) {
 
 export default function useGoal(data) {
   const simulation = useRef(null);
+  const [attempt, setAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [config, setConfig] = useState(null);
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
@@ -39,15 +41,20 @@ export default function useGoal(data) {
       : api("/goals", { signal: controller.signal });
     request
       .then((response) => {
+        if (controller.signal.aborted) return;
+        setError("");
         if (draft) setResult(response);
         else load(response);
         setPreview(Boolean(draft));
       })
       .catch((err) => {
         if (err.name !== "AbortError") setError(err.message);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [data, load]);
+  }, [data, load, attempt]);
 
   async function run(action) {
     setBusy(true);
@@ -93,6 +100,11 @@ export default function useGoal(data) {
     }
   }
   return {
+    loading,
+    retry: () => {
+      setLoading(true);
+      setAttempt((value) => value + 1);
+    },
     config,
     setConfig,
     result,

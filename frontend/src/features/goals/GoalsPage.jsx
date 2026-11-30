@@ -1,3 +1,4 @@
+import Button from "../../components/ui/Button.jsx";
 import Field from "../../components/ui/Field.jsx";
 import useGoal from "./useGoal.js";
 import GoalForm from "./GoalForm.jsx";
@@ -14,7 +15,11 @@ export default function GoalsPage({ data }) {
         </div>
       )}
       {!goal.config ? (
-        <p>Carregando objetivo financeiro…</p>
+        goal.loading ? (
+          <p>Carregando objetivo financeiro…</p>
+        ) : (
+          <Button onClick={goal.retry}>Tentar carregar novamente</Button>
+        )
       ) : (
         <section className="panel">
           <GoalForm {...goal} />

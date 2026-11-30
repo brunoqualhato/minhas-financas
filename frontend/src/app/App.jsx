@@ -64,7 +64,7 @@ export default function App() {
           <PageContent {...panel} />
           <footer className="footer">
             <span>
-              telegrammoney <span>·</span> Seu radar pessoal de investimentos.
+              Minhas Finanças <span>·</span> Seu radar pessoal de investimentos.
             </span>
             <small>Informação para acompanhar. Decisões sempre suas.</small>
           </footer>

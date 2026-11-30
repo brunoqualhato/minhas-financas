@@ -92,4 +92,12 @@ def index():
     return FileResponse(frontend_dist / "index.html")
 
 
+# Rotas explícitas do painel; URLs desconhecidas e rotas da API continuam retornando 404.
+for page_path in (
+    "/objetivos", "/ativos", "/alertas", "/proventos", "/documentos", "/fila",
+    "/relatorios", "/historico", "/tesouro", "/configuracoes",
+):
+    app.add_api_route(page_path, index, methods=["GET"], include_in_schema=False)
+
+
 __all__ = ["app", "audit", "rows", "available_models"]

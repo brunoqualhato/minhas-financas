@@ -305,7 +305,7 @@ strong {
   flex-direction: column;
   gap: 5px;
 }
-.sidebar nav button,
+.sidebar nav a,
 .settings-link {
   display: flex;
   align-items: center;
@@ -321,12 +321,12 @@ strong {
   position: relative;
   transition: background 0.15s;
 }
-.sidebar nav button:hover,
+.sidebar nav a:hover,
 .settings-link:hover {
   background: #ffffff08;
   color: #e0ebd8;
 }
-.sidebar nav button.selected,
+.sidebar nav a.selected,
 .settings-link.selected {
   background: #d7e9ac;
   color: #233a24;

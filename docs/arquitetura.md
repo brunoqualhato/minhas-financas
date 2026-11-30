@@ -204,3 +204,12 @@ O projeto se chama **Minhas Finanças**. Os identificadores existentes de Compos
 (`telegram-money`), imagem, banco (`telegram_money`), arquivos SQLite e locks Redis
 são mantidos por compatibilidade com instalações e volumes existentes. A mudança
 de nome não exige migração ou renomeação dos dados.
+
+### Navegação por URL
+
+O painel utiliza a History API (`pushState`/`popstate`) com rotas explícitas em
+português. A API entrega `index.html` para cada rota registrada do painel, sem
+interceptar 404 de API ou assets. O login permanece necessário para os dados;
+acessar diretamente `/objetivos` preserva esse destino após a autenticação.
+O mapa do frontend está em `frontend/src/lib/routes.js`; ao adicionar uma tela,
+registre também seu caminho no final de `backend/app/main.py`.

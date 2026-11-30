@@ -3,7 +3,8 @@ import { NAV } from "../lib/constants.js";
 export default function getPageInfo({ page, data, search, filter }) {
   const title =
     NAV.find((n) => n[0] === page)?.[1] ||
-    (page === "settings" ? "Configurações" : "Tesouro Direto");
+    { settings: "Configurações", treasury: "Tesouro Direto" }[page] ||
+    "Página não encontrada";
   const filteredAssets = data.assets.filter(
     (a) =>
       (!search ||

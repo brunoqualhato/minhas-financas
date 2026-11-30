@@ -10,15 +10,20 @@ export async function api(path, options = {}) {
     body: options.body && !isForm ? JSON.stringify(options.body) : options.body,
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok || body.ok === false) {
-    const detail = Array.isArray(body.detail)
-      ? body.detail.map((x) => `${x.loc?.at(-1)}: ${x.msg}`).join("; ")
-      : body.detail;
-    const error = new Error(
-      detail || body.error || "Não foi possível completar a operação.",
-    );
-    error.status = response.status;
-    throw error;
+  if (!response.ok || body?.ok === false) {
+    throw responseError(body, response.status);
   }
   return body;
+}
+
+function responseError(body, status) {
+  const payload = body || {};
+  const detail = Array.isArray(payload.detail)
+    ? payload.detail.map((x) => `${x.loc?.at(-1)}: ${x.msg}`).join("; ")
+    : payload.detail;
+  const error = new Error(
+    detail || payload.error || "Não foi possível completar a operação.",
+  );
+  error.status = status;
+  return error;
 }

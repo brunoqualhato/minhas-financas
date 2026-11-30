@@ -75,3 +75,18 @@ test("testes de integração com ok falso mostram o erro mesmo com HTTP 200", as
     { message: "Gateway indisponível", status: 200 },
   );
 });
+
+test("objetivo ainda não cadastrado preserva resposta JSON null", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json(null));
+  assert.equal(await api("/goals"), null);
+});
+
+test("erros HTTP com corpo null preservam o status e a mensagem genérica", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json(null, { status: 503 }),
+  );
+  await assert.rejects(api("/goals"), {
+    status: 503,
+    message: "Não foi possível completar a operação.",
+  });
+});

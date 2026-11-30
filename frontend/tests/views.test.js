@@ -22,6 +22,9 @@ const { default: DocumentSummary } = await server.ssrLoadModule(
 const { default: B3ImportModal } = await server.ssrLoadModule(
   "/src/features/assets/B3ImportModal.jsx",
 );
+const { default: Sidebar } = await server.ssrLoadModule(
+  "/src/components/layout/Sidebar.jsx",
+);
 const noop = () => {};
 const asset = {
   id: 1,
@@ -238,4 +241,23 @@ test("painel inicial explica recuperação e oferece simulação acessível", ()
   ]) {
     assert.ok(html.includes(text), text);
   }
+});
+
+test("menu oferece URLs navegáveis e identifica a tela atual", () => {
+  const html = renderToStaticMarkup(
+    createElement(Sidebar, { ...props, page: "goals" }),
+  );
+  assert.ok(html.includes('href="/objetivos" aria-current="page"'));
+  for (const path of [
+    "/ativos",
+    "/alertas",
+    "/proventos",
+    "/documentos",
+    "/fila",
+    "/relatorios",
+    "/historico",
+    "/tesouro",
+    "/configuracoes",
+  ])
+    assert.ok(html.includes(`href="${path}"`));
 });

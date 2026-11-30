@@ -63,7 +63,7 @@ src/
     └── dashboard.css        # Composição visual da dashboard
 ```
 
-O fluxo é `app → features → components/ui, lib, services`. A visão geral compõe componentes de ativos e notificações. As camadas compartilhadas não dependem das telas; essa fronteira é verificada pelo ESLint. Componentes recebem props e callbacks; os hooks da aplicação coordenam chamadas ao cliente HTTP. A navegação continua local ao painel, sem dependência de roteador.
+O fluxo é `app → features → components/ui, lib, services`. A visão geral compõe componentes de ativos e notificações. As camadas compartilhadas não dependem das telas; essa fronteira é verificada pelo ESLint. Componentes recebem props e callbacks; os hooks da aplicação coordenam chamadas ao cliente HTTP. A navegação usa URLs e a History API do navegador, sem dependência adicional de roteador.
 
 Para acrescentar uma funcionalidade, crie seus componentes no domínio correspondente e faça a composição em `PageContent.jsx`. Extraia para `components/ui/` apenas o que já tem uso compartilhado e não depende do domínio. Coloque funções puras em `lib/` e chamadas HTTP no cliente compartilhado.
 
@@ -153,3 +153,20 @@ São recebidos uma única vez no fechamento mensal que contém a data. Datas
 anteriores à posição atual não entram na projeção e precisam ser reconciliadas
 no patrimônio. A rentabilidade deve excluir esses proventos para evitar dupla
 contagem. Não se supõe recorrência de distribuições futuras.
+
+### Rotas do painel
+
+`app/usePageRoute.js` coordena a tela com a URL usando o mapa em `lib/routes.js`.
+Links no menu preservam abertura em outra aba e indicam a tela ativa com
+`aria-current`. Voltar/avançar atualiza a tela por `popstate`, fechando o menu
+móvel e diálogos da tela anterior. Repetir a tela atual não duplica o histórico.
+
+Rotas: `/` (visão geral), `/objetivos`, `/ativos`, `/alertas`, `/proventos`,
+`/documentos`, `/fila`, `/relatorios`, `/historico`, `/tesouro` e `/configuracoes`.
+A API serve o HTML do painel nessas rotas para permitir acesso direto e recarga.
+URLs desconhecidas continuam retornando 404; endpoints `/api` e arquivos estáticos
+não usam fallback genérico. Sem sessão, a tela de login preserva o destino da URL.
+
+O cliente HTTP preserva JSON `null` em respostas bem-sucedidas, inclusive no
+primeiro acesso a `/api/goals`. A tela cria o formulário inicial nesse caso;
+falhas de carregamento exibem erro e uma opção de tentar novamente.

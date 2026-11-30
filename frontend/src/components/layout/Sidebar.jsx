@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import Logo from "../Logo.jsx";
 import IconButton from "../ui/IconButton.jsx";
+import { PAGE_PATHS, followPage } from "../../lib/routes.js";
 import { NAV } from "../../lib/constants.js";
 import { api } from "../../services/api.js";
 
@@ -36,25 +37,29 @@ export default function Sidebar({
       <div className="nav-label">ACOMPANHAMENTO</div>
       <nav aria-label="Menu principal">
         {NAV.map(([key, label, Icon]) => (
-          <button
+          <a
             key={key}
+            href={PAGE_PATHS[key]}
+            aria-current={page === key ? "page" : undefined}
             className={page === key ? "selected" : ""}
-            onClick={() => navigate(key)}
+            onClick={(event) => followPage(event, key, navigate)}
           >
             <Icon size={19} />
             {label}
             {key === "alerts" && (
               <span className="nav-count">{data.active_rules || 0}</span>
             )}
-          </button>
+          </a>
         ))}
-        <button
+        <a
+          href={PAGE_PATHS.treasury}
+          aria-current={page === "treasury" ? "page" : undefined}
           className={page === "treasury" ? "selected" : ""}
-          onClick={() => navigate("treasury")}
+          onClick={(event) => followPage(event, "treasury", navigate)}
         >
           <Landmark size={19} />
           Tesouro Direto
-        </button>
+        </a>
       </nav>
       <div className="sidebar-bottom">
         <div className="private-note">
@@ -64,13 +69,15 @@ export default function Sidebar({
             <small>Monitoramento pessoal e privado.</small>
           </div>
         </div>
-        <button
+        <a
+          href={PAGE_PATHS.settings}
+          aria-current={page === "settings" ? "page" : undefined}
           className={`settings-link ${page === "settings" ? "selected" : ""}`}
-          onClick={() => navigate("settings")}
+          onClick={(event) => followPage(event, "settings", navigate)}
         >
           <Settings size={19} />
           Configurações
-        </button>
+        </a>
         <div className="profile">
           <span className="avatar">{me.email[0].toUpperCase()}</span>
           <div>

@@ -90,6 +90,11 @@ export default function PageContent(props) {
               }
             </p>
           </div>
+          {page === "notFound" && (
+            <p>
+              Página não encontrada. <a href="/">Voltar à visão geral</a>
+            </p>
+          )}
           {data.demo && (
             <div className="demo-banner">
               <Sparkles size={17} /> Modo demonstração · valores ilustrativos ·

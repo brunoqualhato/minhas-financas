@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from "react";
+import usePageRoute from "./usePageRoute.js";
 import usePanelData from "./usePanelData.js";
 import getPageInfo from "./getPageInfo.js";
 import { api } from "../services/api.js";
 
 export default function useApp() {
-  const [page, setPage] = useState("overview");
+  const { page, navigate } = usePageRoute();
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
@@ -22,10 +23,11 @@ export default function useApp() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 6000);
   }
-  function navigate(next) {
-    setPage(next);
+  useEffect(() => {
     setMobile(false);
-  }
+    setModal(null);
+    setConfirm(null);
+  }, [page]);
   async function done(text) {
     notify(text);
     await reload();
