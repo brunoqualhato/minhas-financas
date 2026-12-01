@@ -1,8 +1,11 @@
+import Pagination from "../../components/ui/Pagination.jsx";
+import { usePagination } from "../../lib/usePagination.js";
 import Badge from "../../components/ui/Badge.jsx";
 import { date } from "../../lib/formatters.js";
 import MarketSourcesForm from "./MarketSourcesForm.jsx";
 
 export default function SourcesSettings({ integrations = {}, reload, toast }) {
+  const pagination = usePagination(integrations.sources || [], 5);
   return (
     <section className="panel">
       <div className="panel-heading">
@@ -16,10 +19,15 @@ export default function SourcesSettings({ integrations = {}, reload, toast }) {
         ))}
         <hr />
         {integrations.sources?.length ? (
-          integrations.sources.map((source) => (
+          pagination.pagedItems.map((source) => (
             <div className="source-row" key={source.name}>
-              <strong>{source.name}</strong>
-              <small>
+              <strong title={source.name}>{source.name}</strong>
+              <small
+                title={
+                  source.last_error ||
+                  `Último sucesso: ${date(source.last_success)}`
+                }
+              >
                 {source.last_error ||
                   `Último sucesso: ${date(source.last_success)}`}
               </small>
@@ -31,6 +39,13 @@ export default function SourcesSettings({ integrations = {}, reload, toast }) {
             Os resultados de coleta aparecerão após o primeiro ciclo do worker.
           </p>
         )}
+        <Pagination
+          page={pagination.page}
+          pageSize={pagination.pageSize}
+          totalItems={pagination.totalItems}
+          onPageChange={pagination.setPage}
+          onPageSizeChange={pagination.setPageSize}
+        />
         <MarketSourcesForm
           integrations={integrations}
           reload={reload}

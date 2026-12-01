@@ -191,3 +191,18 @@ ficam sem valor estimado. Somente posições cotadas entram na projeção da met
 O comparativo de prazo congela as premissas no momento da importação. Não altera
 a referência do plano original nem cria aportes manuais; reimportação idêntica
 produz diferença zero. Ativos ausentes do arquivo continuam preservados.
+
+### Paginação e linhas compactas
+
+Listas e tabelas de dados usam `usePagination` e `Pagination`, inclusive aportes,
+comparativos e histórico de importações, saúde das fontes e resultado por ativo.
+Tabelas iniciam com 10 itens; listas de cartões, notificações, relatórios,
+fontes, resultado por ativo e histórico de importações iniciam com 5. O seletor oferece 5/10/20/50/100 itens; mudar o tamanho retorna à
+primeira página, e listas reduzidas não exibem uma página vazia. Os resumos da
+visão geral continuam limitados às cinco posições e cinco notificações recentes.
+
+Células não quebram linha e usam a rolagem horizontal de `.table-scroll`,
+inclusive na fila. Títulos de documentos, notificações e fontes usam reticências
+e tooltip com o texto completo. Mensagens do histórico ficam recolhidas em
+**Ver mensagem**; mensagens e relatórios expandidos preservam as quebras originais
+e permitem rolagem horizontal, sem quebrar linhas automaticamente.

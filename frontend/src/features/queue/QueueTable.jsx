@@ -21,7 +21,7 @@ export default function QueueTable({
 
   return (
     <>
-      <div className="table-responsive">
+      <div className="table-scroll">
         <table>
           <thead>
             <tr>

@@ -1,3 +1,5 @@
+import Pagination from "../../components/ui/Pagination.jsx";
+import { usePagination } from "../../lib/usePagination.js";
 import { Upload, Wallet } from "lucide-react";
 import Button from "../../components/ui/Button.jsx";
 import ImportComparison from "../assets/ImportComparison.jsx";
@@ -16,13 +18,21 @@ function GoalEditor({ goal }) {
 }
 
 function ImportHistory({ imports }) {
+  const pagination = usePagination(imports.slice(1), 5);
   if (imports.length < 2) return null;
   return (
     <details className="panel goal-panel goal-advanced">
       <summary>Histórico das últimas importações ({imports.length})</summary>
-      {imports.slice(1).map((comparison) => (
+      {pagination.pagedItems.map((comparison) => (
         <ImportComparison key={comparison.id} comparison={comparison} compact />
       ))}
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
     </details>
   );
 }

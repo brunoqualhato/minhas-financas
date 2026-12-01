@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Button from "./Button.jsx";
 
-const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+const PAGE_SIZE_OPTIONS = [5, 10, 20, 50, 100];
 
 export default function Pagination({
   page = 1,
@@ -17,9 +17,9 @@ export default function Pagination({
   const end = Math.min(totalItems, page * pageSize);
 
   return (
-    <div className="pagination-bar">
+    <nav className="pagination-bar" aria-label="Paginação">
       <div className="pagination-info">
-        <span>
+        <span aria-live="polite" aria-atomic="true">
           Mostrando <strong>{start}</strong>–<strong>{end}</strong> de{" "}
           <strong>{totalItems}</strong> itens
         </span>
@@ -42,6 +42,7 @@ export default function Pagination({
 
       <div className="pagination-controls">
         <Button
+          type="button"
           secondary
           small
           icon={ChevronLeft}
@@ -55,6 +56,7 @@ export default function Pagination({
           Página {page} de {totalPages}
         </span>
         <Button
+          type="button"
           secondary
           small
           icon={ChevronRight}
@@ -65,6 +67,6 @@ export default function Pagination({
           Próxima
         </Button>
       </div>
-    </div>
+    </nav>
   );
 }

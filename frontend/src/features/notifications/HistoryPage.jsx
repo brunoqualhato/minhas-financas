@@ -21,7 +21,7 @@ export default function HistoryPage({ items, filter, setFilter, retry }) {
     });
   }, [items, filter, search]);
 
-  const pagination = usePagination(filtered, 10);
+  const pagination = usePagination(filtered, 5);
 
   return (
     <section className="panel">

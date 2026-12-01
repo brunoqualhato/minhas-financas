@@ -1,3 +1,5 @@
+import Pagination from "../../components/ui/Pagination.jsx";
+import { usePagination } from "../../lib/usePagination.js";
 import { useState } from "react";
 import { Scale } from "lucide-react";
 import Empty from "../../components/ui/Empty.jsx";
@@ -6,7 +8,6 @@ import { money, pct } from "../../lib/formatters.js";
 
 export default function ProfitLossChart({ metrics }) {
   const [filter, setFilter] = useState("all");
-  const [expanded, setExpanded] = useState(false);
   const known = metrics.positions.filter((asset) => asset.cost !== null);
   const filtered = known
     .filter((asset) => {
@@ -15,7 +16,8 @@ export default function ProfitLossChart({ metrics }) {
       return true;
     })
     .sort((a, b) => Math.abs(b.gain) - Math.abs(a.gain));
-  const visible = expanded ? filtered : filtered.slice(0, 5);
+  const pagination = usePagination(filtered, 5);
+  const visible = pagination.pagedItems;
   const items = visible.map((asset) => ({
     id: asset.id,
     label: asset.ticker,
@@ -45,7 +47,7 @@ export default function ProfitLossChart({ metrics }) {
               className={filter === key ? "active" : ""}
               onClick={() => {
                 setFilter(key);
-                setExpanded(false);
+                pagination.setPage(1);
               }}
             >
               {label}
@@ -67,17 +69,13 @@ export default function ProfitLossChart({ metrics }) {
           Informe quantidade, cotação e preço médio para acompanhar o resultado.
         </Empty>
       )}
-      {filtered.length > 5 && (
-        <button
-          type="button"
-          className="text-button chart-expand"
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded
-            ? "Mostrar os 5 principais"
-            : `Ver todos os ${filtered.length} ativos`}
-        </button>
-      )}
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
       <p className="panel-note">
         Sem proventos ou taxas.{" "}
         {metrics.missingCost > 0 &&

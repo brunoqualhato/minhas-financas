@@ -35,7 +35,7 @@ function DocumentItem({ doc, expanded, onToggle, onSummarize }) {
           <FileText size={22} />
         </span>
         <div>
-          <h3>{doc.title}</h3>
+          <h3 title={doc.title}>{doc.title}</h3>
           <p>
             {doc.ticker} · {doc.kind?.replaceAll("_", " ")} ·{" "}
             {date(doc.created_at)}
@@ -86,7 +86,7 @@ export default function Documents({ items, add, summarize, fetchNews }) {
     });
   }, [items, kindFilter, search]);
 
-  const pagination = usePagination(filtered, 10);
+  const pagination = usePagination(filtered, 5);
 
   return (
     <section className="panel">

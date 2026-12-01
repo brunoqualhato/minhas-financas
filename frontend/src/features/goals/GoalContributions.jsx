@@ -1,3 +1,5 @@
+import Pagination from "../../components/ui/Pagination.jsx";
+import { usePagination } from "../../lib/usePagination.js";
 import NumberInput from "../../components/ui/NumberInput.jsx";
 import { useState } from "react";
 import Field from "../../components/ui/Field.jsx";
@@ -6,6 +8,7 @@ import { money } from "../../lib/formatters.js";
 import { initialGoal, goalDate as date } from "./goalDuration.js";
 
 export default function GoalContributions({ history, record, busy }) {
+  const pagination = usePagination(history);
   const [amount, setAmount] = useState(0);
   const [reference, setReference] = useState("");
   return (
@@ -74,7 +77,7 @@ export default function GoalContributions({ history, record, busy }) {
             </tr>
           </thead>
           <tbody>
-            {history.map((entry) => (
+            {pagination.pagedItems.map((entry) => (
               <tr key={entry.id}>
                 <td>{date(entry.paid_on)}</td>
                 <td>{entry.reference}</td>
@@ -85,6 +88,13 @@ export default function GoalContributions({ history, record, busy }) {
           </tbody>
         </table>
       </div>
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
       {!history.length && <p>Nenhum aporte registrado.</p>}
     </section>
   );

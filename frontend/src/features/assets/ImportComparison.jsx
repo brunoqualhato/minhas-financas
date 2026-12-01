@@ -1,3 +1,5 @@
+import Pagination from "../../components/ui/Pagination.jsx";
+import { usePagination } from "../../lib/usePagination.js";
 import { ArrowDownLeft, ArrowUpRight, Clock3 } from "lucide-react";
 import { money, date, percentage } from "../../lib/formatters.js";
 import { goalDate } from "../goals/goalDuration.js";
@@ -27,6 +29,60 @@ function ImportHeading({ comparison }) {
           : "posições alteradas"}
       </span>
     </div>
+  );
+}
+
+function ImportChanges({ changes }) {
+  const pagination = usePagination(changes);
+  return (
+    <details>
+      <summary>Ver quantidades antes e depois</summary>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Ativo</th>
+              <th>Antes</th>
+              <th>Depois</th>
+              <th>Diferença estimada</th>
+              <th>Base de avaliação</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pagination.pagedItems.map((row) => (
+              <tr key={row.ticker}>
+                <td>
+                  <strong>{row.ticker}</strong>
+                </td>
+                <td>{quantity(row.previous_quantity)}</td>
+                <td>{quantity(row.quantity)}</td>
+                <td>
+                  {row.estimated_value === null
+                    ? "Não disponível"
+                    : money(row.estimated_value)}
+                </td>
+                <td>
+                  {
+                    {
+                      cotacao: "Cotação em BRL",
+                      custo: "Custo informado · fora da projeção",
+                      ausente: "Sem preço",
+                    }[row.valuation_source]
+                  }
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Pagination
+        page={pagination.page}
+        pageSize={pagination.pageSize}
+        totalItems={pagination.totalItems}
+        onPageChange={pagination.setPage}
+        onPageSizeChange={pagination.setPageSize}
+      />
+    </details>
   );
 }
 
@@ -86,49 +142,7 @@ export default function ImportComparison({ comparison, compact = false }) {
           estimados parciais.
         </p>
       )}
-      {!compact && (
-        <details>
-          <summary>Ver quantidades antes e depois</summary>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Ativo</th>
-                  <th>Antes</th>
-                  <th>Depois</th>
-                  <th>Diferença estimada</th>
-                  <th>Base de avaliação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comparison.changes.map((row) => (
-                  <tr key={row.ticker}>
-                    <td>
-                      <strong>{row.ticker}</strong>
-                    </td>
-                    <td>{quantity(row.previous_quantity)}</td>
-                    <td>{quantity(row.quantity)}</td>
-                    <td>
-                      {row.estimated_value === null
-                        ? "Não disponível"
-                        : money(row.estimated_value)}
-                    </td>
-                    <td>
-                      {
-                        {
-                          cotacao: "Cotação em BRL",
-                          custo: "Custo informado · fora da projeção",
-                          ausente: "Sem preço",
-                        }[row.valuation_source]
-                      }
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      )}
+      {!compact && <ImportChanges changes={comparison.changes} />}
     </section>
   );
 }

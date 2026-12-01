@@ -13,16 +13,22 @@ export function usePagination(items = [], initialPageSize = 10) {
     }
   }, [page, totalPages]);
 
+  const currentPage = page > totalPages ? 1 : page;
   const pagedItems = useMemo(() => {
-    const start = (page - 1) * pageSize;
+    const start = (currentPage - 1) * pageSize;
     return items.slice(start, start + pageSize);
-  }, [items, page, pageSize]);
+  }, [items, currentPage, pageSize]);
+
+  function changePageSize(value) {
+    setPageSize(value);
+    setPage(1);
+  }
 
   return {
-    page,
+    page: currentPage,
     setPage,
     pageSize,
-    setPageSize,
+    setPageSize: changePageSize,
     totalItems,
     totalPages,
     pagedItems,

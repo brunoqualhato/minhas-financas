@@ -71,7 +71,7 @@ export default function ReportsPage({ items, report }) {
     () => filterReports(items, filters),
     [items, filters],
   );
-  const pagination = usePagination(filtered, 10);
+  const pagination = usePagination(filtered, 5);
 
   function changeFilters(changes) {
     setFilters((current) => ({ ...current, ...changes }));

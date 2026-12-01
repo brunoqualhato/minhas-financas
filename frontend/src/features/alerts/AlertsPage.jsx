@@ -81,7 +81,7 @@ export default function AlertsPage({ data, items, setModal, act, setConfirm }) {
     });
   }, [items, statusFilter, search]);
 
-  const pagination = usePagination(filtered, 10);
+  const pagination = usePagination(filtered, 5);
 
   return (
     <section className="panel">

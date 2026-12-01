@@ -21,7 +21,7 @@ export default function ActivityList({ items, all = false, retry }) {
           </span>
           <div className="activity-text">
             <div className="activity-title">
-              <strong>{item.title}</strong>
+              <strong title={item.title}>{item.title}</strong>
               <Badge
                 tone={
                   { sent: "green", failed: "red", uncertain: "red" }[
@@ -37,7 +37,10 @@ export default function ActivityList({ items, all = false, retry }) {
             </small>
             {all && (
               <>
-                <p className="pre-wrap">{item.body}</p>
+                <details className="activity-message">
+                  <summary>Ver mensagem</summary>
+                  <p className="pre-wrap">{item.body}</p>
+                </details>
                 {item.error && <div className="inline-error">{item.error}</div>}
                 {["failed", "uncertain"].includes(item.status) && (
                   <Button secondary small onClick={() => retry(item)}>
