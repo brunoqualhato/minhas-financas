@@ -1,6 +1,6 @@
 # Arquitetura do Minhas Finanças
 
-Revisão documental: 14/11/2026. Este documento descreve o código atual. Instalação e recuperação estão no [README](../README.md); limites funcionais, na [matriz de implementação](implementacao.md).
+Revisão documental: 01/12/2026. Este documento descreve o código atual. Instalação e recuperação estão no [README](../README.md); limites funcionais, na [matriz de implementação](implementacao.md); o fluxo específico do livro caixa e mídias no Telegram, em [Finanças pessoais](financas.md).
 
 ## Escopo e componentes
 
@@ -32,18 +32,20 @@ flowchart LR
 | PostgreSQL / SQLite | Dados pessoais, configurações, histórico, filas persistentes e slots de recursos                                            |
 | Redis               | Broker Celery, AOF e locks por tarefa; não substitui a persistência das filas no banco                                      |
 
-A imagem `telegram-money:local` é compartilhada por API, worker, beat e bot. O Dockerfile compila o frontend em Node 24 e monta o runtime Python 3.12. `api` aplica migrations antes do Uvicorn; worker/beat/bot dependem da saúde da API. Apenas `127.0.0.1:8000` é publicado. Banco, Redis e agenda do beat possuem volumes próprios.
+A imagem `telegram-money:local` é compartilhada por API, worker, beat e bot padrão. O Dockerfile compila o frontend em Node 24 e monta o runtime Python 3.12. Opcionalmente, `Dockerfile.media` + `compose.media.yaml` geram a imagem `telegram-money:media` para o bot com FFmpeg, Tesseract (`por`/`eng`) e `whisper.cpp` (montando `WHISPER_MODELS_DIR` em `/models`). `api` aplica migrations antes do Uvicorn; worker/beat/bot dependem da saúde da API. Apenas `127.0.0.1:8000` é publicado. Banco, Redis e agenda do beat possuem volumes próprios.
 
 ## Organização do backend
 
 | Área              | Arquivos e responsabilidades                                                                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Infraestrutura    | `main.py`: lifespan, middlewares, routers e estáticos; `db.py`: engine/sessões/UTC; `config.py`: ambiente; `models.py`: entidades                                 |
+| Infraestrutura    | `main.py`: lifespan, middlewares, routers, rotas SPA e estáticos; `db.py`: engine/sessões/UTC; `config.py`: ambiente; `models.py`: entidades                      |
 | Acesso            | `auth.py`: bootstrap, derivação de senha e sessão; `routers/auth.py`: login/logout, perfil e preferências                                                         |
 | Sistema           | `routers/system.py`: saúde, setup inicial, testes públicos condicionais e auditoria                                                                               |
-| Carteira          | `routers/portfolio.py`, `services/portfolio.py`: CRUD, importação B3, snapshot e histórico                                                                        |
+| Carteira          | `routers/portfolio.py`, `services/portfolio.py`, `services/import_comparison.py`: CRUD, importação B3, comparativo de importação, snapshot e histórico            |
+| Objetivos         | `routers/goals.py`, `services/goals.py`: projeção mensal de meta/prazo, simulação e registro de aportes                                                           |
+| Finanças pessoais | `routers/finance.py`, `services/finance.py`, `services/finance_bot.py`, `services/finance_media.py`: livro caixa em BRL, comandos/sugestões no bot e extração local |
 | Mercado           | `services/providers.py`: consultas abertas/brapi, proventos, Google News RSS e CSV do Tesouro                                                                     |
-| Alertas e entrega | `services/alerts.py`, `delivery.py`, `events.py`: regras, rearme, deduplicação, preferências, tentativas e lembretes                                              |
+| Alertas e entrega | `services/alerts.py`, `delivery.py`, `events.py`, `notification_messages.py`: regras, rearme, deduplicação, preferências, formatação, tentativas e lembretes      |
 | Documentos e IA   | `services/documents.py`: texto, validação de evidências e resumo; `ai.py`: requisição ao gateway e deadline total. Extração de PDF fica em `routers/documents.py` |
 | Configurações     | `services/settings.py`: precedência banco/ambiente, gravação, testes de integração e validação dos destinos de IA                                                 |
 | Processamento     | `services/queue.py`: tarefas, aquisição e transições; `resources.py`: slots atômicos compartilhados; `routers/queue.py`: controles autenticados                   |
@@ -51,7 +53,7 @@ A imagem `telegram-money:local` é compartilhada por API, worker, beat e bot. O 
 
 ### Persistência e migrations
 
-Os modelos incluem `users`, `auth_sessions`, `login_attempts`, `telegram_links`, `assets`, `quotes`, `alert_rules`, `notifications`, `corporate_actions`, `documents`, `market_reports`, `provider_states`, `treasury_rates` e `audit_logs`.
+Os modelos incluem `users`, `auth_sessions`, `login_attempts`, `telegram_links`, `assets`, `quotes`, `alert_rules`, `notifications`, `corporate_actions`, `documents`, `market_reports`, `provider_states`, `treasury_rates`, `audit_logs`, `system_settings`, `processing_jobs`, `resource_leases`, `financial_goals`, `goal_contributions`, `portfolio_imports`, `finance_entries` e `finance_drafts`.
 
 As migrations recentes acrescentam:
 
@@ -60,6 +62,10 @@ As migrations recentes acrescentam:
 | `b1c2d3e4f5a6` | `system_settings`: configurações de integração e recursos                                                                  |
 | `c2d3e4f5a6b7` | `processing_jobs`: fila persistente de processamento                                                                       |
 | `d3e4f5a6b7c8` | `resource_leases`, token de execução e índice único parcial de tarefa ativa por tipo/alvo; consolida duplicatas anteriores |
+| `e4f5a6b7c8d9` | Regras padrão `automatic` (3%) para ativos já cadastrados                                                                  |
+| `f5a6b7c8d9e0` | `financial_goals` e `goal_contributions` para planejamento de objetivos                                                    |
+| `a6b7c8d9e0f1` | `portfolio_imports` para histórico e comparativo das importações B3                                                        |
+| `b7c8d9e0f1a2` | `finance_entries` e `finance_drafts` para livro caixa pessoal em BRL e rascunhos confirmáveis do Telegram                  |
 
 O schema é criado por Alembic. `Base.metadata.create_all()` é usado apenas em testes. SQLite ativa foreign keys, timeout de espera e WAL na configuração da aplicação. Datas são armazenadas em UTC; preferências do proprietário e agenda do beat convertem para seus respectivos fusos.
 
@@ -69,11 +75,11 @@ Configurações no banco prevalecem sobre o ambiente. Ambiente continua respons�
 
 O fluxo de dependências é `app → features → components/ui, lib, services`.
 
-- `app/` coordena sessão, navegação, consultas e ações; `usePanelData` atualiza proprietário/overview e as listas mapeadas da página ativa a cada 30 segundos. A fila possui consulta própria ao montar, após ações e por atualização manual.
-- `features/` contém os domínios `auth`, `assets`, `alerts`, `events`, `documents`, `notifications`, `overview`, `queue`, `reports`, `settings` e `treasury`.
-- `components/ui/` reúne controles e gráficos compartilhados, incluindo `Pagination`, `LineChart` e `DivergingBars`. Não importa telas ou coordenação da aplicação.
+- `app/` coordena sessão, navegação (`usePageRoute` + `routes.js`), consultas e ações; `usePanelData` atualiza proprietário/overview e as listas mapeadas da página ativa a cada 30 segundos. A fila possui consulta própria ao montar, após ações e por atualização manual; finanças pessoais usam `useFinance` para consultar o mês selecionado a cada 30 segundos.
+- `features/` contém os domínios `auth`, `assets`, `alerts`, `events`, `documents`, `finance`, `goals`, `notifications`, `overview`, `queue`, `reports`, `settings` e `treasury`.
+- `components/ui/` reúne controles e gráficos compartilhados, incluindo `NumberInput`, `Pagination`, `LineChart` e `DivergingBars`. Não importa telas ou coordenação da aplicação.
 - `services/api.js` centraliza `fetch`, cookies, JSON/FormData, cancelamento e erros. Respostas HTTP 200 com `ok: false` também viram erro visível. A proteção de origem é validada no servidor; não há header CSRF personalizado criado pelo cliente.
-- `lib/` contém formatação, paginação e geometria dos gráficos. `styles/global.css` define o painel; `styles/dashboard.css` complementa a dashboard.
+- `lib/` contém rotas, paginação, filtros de relatórios, validação numérica, formatação e geometria dos gráficos. `styles/global.css` define o painel; `styles/dashboard.css`, `styles/goals.css` e `styles/finance.css` complementam suas telas.
 
 ESLint exige complexidade máxima 10, até 150 linhas e 5 parâmetros por função, regras de hooks e fronteiras de imports. O build falha com erros ou avisos. Testes usam `node:test`, mocks e renderização React via Vite; não há afirmação de cobertura de código de 100%.
 
@@ -160,6 +166,8 @@ Não há calendário de feriados B3 nem SLO medido. Coletas ou inferências long
 | Sistema             | `/health`, `/api/setup`, `/api/setup/test-ai`, `/api/setup/test-telegram`, `/api/audit`                                                                                                 |
 | Acesso              | `/api/auth/login`, `/api/auth/logout`, `/api/auth/profile`, `/api/me`, `/api/preferences`                                                                                               |
 | Carteira            | `/api/overview`, `/api/assets`, `/api/assets/import-b3`, `/api/assets/{id}/history`, `/api/portfolio/history`                                                                           |
+| Objetivos           | `/api/goals`, `/api/goals/simulate`, `/api/goals/contributions`                                                                                                                         |
+| Finanças pessoais   | `/api/finance`, `/api/finance/entries`, `/api/finance/entries/{id}`                                                                                                                     |
 | Regras e eventos    | `/api/rules`, `/api/events`, `/api/events/refresh`                                                                                                                                      |
 | Documentos          | `/api/documents`, `/api/documents/pdf`, `/api/documents/{id}/summarize`, `/api/news/refresh`                                                                                            |
 | Entregas/relatórios | `/api/notifications`, `/api/notifications/{id}/retry`, `/api/reports`                                                                                                                   |
@@ -175,7 +183,7 @@ Os métodos, schemas e respostas estão no [OpenAPI local](http://localhost:8000
 - Login limita tentativas em janela de 15 minutos por origem de conexão; não há promessa de proteção de borda ou taxa global de todas as rotas.
 - Mutações `/api/` exigem `Origin` igual a `APP_ORIGIN`; hosts permitidos e headers CSP/nosniff/frame-deny/no-referrer complementam a proteção. Sessão e origem são controles diferentes.
 - Destinos de IA são restritos a origens autorizadas, com validação de esquema/caminho e sem redirecionamentos/proxies de ambiente. Adicionar origem autoriza esse destino, não valida sua confiabilidade ou propriedade.
-- O Telegram recebe conteúdo de notificações e comandos; o gateway selecionado recebe texto para resumos. Sem analytics externos. PDF binário não é persistido; o texto extraído fica no banco.
+- O Telegram recebe conteúdo de notificações e comandos; o gateway selecionado recebe texto para resumos e extrações financeiras. Sem analytics externos. PDF binário não é persistido; nos documentos da carteira, o texto extraído fica no banco. Nas finanças pessoais, arquivos temporários de áudio/foto/documento são apagados após a extração local e nem o arquivo nem a transcrição integral ficam salvos no banco (apenas os lançamentos confirmados em `finance_entries` e rascunhos em `finance_drafts` para deduplicação por `source_key`).
 - `DEMO_MODE` bloqueia worker, despacho, coletores e testes reais de integração; deve usar banco separado.
 - `/health` atesta somente API/banco. Worker pode ser consultado com `celery inspect ping`; não há heartbeat contínuo, monitoramento externo ou alerta operacional automático de todos os processos.
 - Backups/restauração são scripts manuais. Cotações têm retenção de 400 dias; documentos, eventos e auditoria não têm expurgo automático. A publicação externa exige uma implantação própria com HTTPS e proxy.
@@ -205,14 +213,27 @@ O projeto se chama **Minhas Finanças**. Os identificadores existentes de Compos
 são mantidos por compatibilidade com instalações e volumes existentes. A mudança
 de nome não exige migração ou renomeação dos dados.
 
+### Finanças pessoais e mídia local no Telegram
+
+`routers/finance.py` expõe `GET /api/finance`, `POST /api/finance/entries` e `PUT`/`DELETE /api/finance/entries/{id}` com autenticação proprietária, validação de `Origin` nas mutações e valores `Decimal`/`Numeric(14, 2)` em `finance_entries`. O livro caixa é independente de `assets` e não altera patrimônio ou projeções da carteira.
+
+No bot (`bot.py`, `services/finance_bot.py` e `services/finance_media.py`), somente o chat privado vinculado pode consultar ou registrar lançamentos:
+
+1. Comandos estruturados (`/entrada`, `/saida`, `/editar`, `/excluir`) e entradas por IA criam um registro em `finance_drafts` com `source_key` único (chave de chat e mensagem) e validade de 30 minutos.
+2. Mensagens de texto livre, PDF, TXT/CSV, fotos e áudio/voz passam por `extract_file` (quando mídia) e `extract_entries`, disputando o slot compartilhado `resource_slot(db, "ai", 660)` com o worker. PDFs sem texto usam OCR com Tesseract (até 10 páginas e 180 s); áudios usam FFmpeg + `whisper.cpp` (até 5 min).
+3. `generate_extraction` chama `complete_json` no gateway configurado (LM Studio ou Ollama) com schema `Extraction` (`entries` até 10 itens + `evidence` literal presente no texto extraído), com até uma nova tentativa automática em caso de evidência ou JSON inválidos.
+4. `resolve_draft` executa atualização condicional atômica (`status="pending"` e prazo válido), evitando duplicidade em confirmações repetidas ou conflito com edições feitas pelo painel entre a sugestão e a confirmação.
+
 ### Navegação por URL
 
 O painel utiliza a History API (`pushState`/`popstate`) com rotas explícitas em
-português. A API entrega `index.html` para cada rota registrada do painel, sem
-interceptar 404 de API ou assets. O login permanece necessário para os dados;
-acessar diretamente `/objetivos` preserva esse destino após a autenticação.
-O mapa do frontend está em `frontend/src/lib/routes.js`; ao adicionar uma tela,
-registre também seu caminho no final de `backend/app/main.py`.
+português (`/` e `/financas`, `/objetivos`, `/ativos`, `/alertas`, `/proventos`,
+`/documentos`, `/fila`, `/relatorios`, `/historico`, `/tesouro`, `/configuracoes`).
+A API entrega `index.html` para cada rota registrada do painel, sem interceptar 404
+de API ou assets. O login permanece necessário para os dados; acessar diretamente
+`/objetivos` ou `/financas` preserva esse destino após a autenticação. O mapa do
+frontend está em `frontend/src/lib/routes.js`; ao adicionar uma tela, registre
+também seu caminho no final de `backend/app/main.py`.
 
 ### Histórico dos comparativos de importação
 

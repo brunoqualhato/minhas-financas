@@ -37,30 +37,36 @@ src/
 │   ├── PageContent.jsx      # Composição das telas
 │   ├── AppDialogs.jsx       # Seleção dos formulários e confirmações
 │   ├── useApp.js            # Estado da interface e ações
+│   ├── usePageRoute.js      # Sincronização da tela ativa com a URL
 │   ├── usePanelData.js      # Sessão, consultas e atualização periódica
-│   └── getPageInfo.js        # Busca, filtro e dados derivados
+│   └── getPageInfo.js       # Busca, filtro e dados derivados
 ├── components/
 │   ├── Logo.jsx
 │   ├── layout/              # Sidebar e Header
 │   └── ui/                  # Button, IconButton, Field, Badge, Empty,
-│                            # Modal, ConfirmDialog, ErrorBox, gráficos e paginação
+│                            # Modal, ConfirmDialog, ErrorBox, NumberInput,
+│                            # gráficos e paginação
 ├── features/
 │   ├── auth/
 │   ├── assets/
 │   ├── alerts/
 │   ├── documents/
 │   ├── events/
+│   ├── finance/             # Livro caixa em BRL e categorias
+│   ├── goals/               # Objetivos financeiros, cenários e aportes
 │   ├── notifications/
 │   ├── overview/            # Dashboard e cálculos da carteira
 │   ├── queue/               # Fila de IA e limites de recursos
 │   ├── reports/
 │   ├── settings/
 │   └── treasury/
-├── lib/                     # Constantes e formatadores puros
+├── lib/                     # Constantes, rotas, paginação, filtros e formatadores
 ├── services/api.js          # Cliente HTTP compartilhado
 └── styles/
     ├── global.css           # Layout e componentes do painel
-    └── dashboard.css        # Composição visual da dashboard
+    ├── dashboard.css        # Composição visual da dashboard
+    ├── finance.css          # Livro caixa e categorias de finanças pessoais
+    └── goals.css            # Calculadora e projeção de objetivos
 ```
 
 O fluxo é `app → features → components/ui, lib, services`. A visão geral compõe componentes de ativos e notificações. As camadas compartilhadas não dependem das telas; essa fronteira é verificada pelo ESLint. Componentes recebem props e callbacks; os hooks da aplicação coordenam chamadas ao cliente HTTP. A navegação usa URLs e a History API do navegador, sem dependência adicional de roteador.
@@ -126,7 +132,7 @@ Os controles de gráfico usam labels, botões com `aria-pressed`, selects nativo
 
 Para conferir o visual, compile o painel e use a demonstração em banco isolado conforme o [README principal](../README.md#desenvolvimento-e-demonstração). Não use scripts de captura que se conectem ao banco pessoal apenas para gerar imagens de documentação. As capturas antigas em `docs/screenshots/` não comprovam o layout atual.
 
-Os testes de cálculo estão em `tests/portfolio.test.js`; renderização/estados, em `tests/views.test.js`; serialização/erros, em `tests/api.test.js`; limites obrigatórios, em `tests/lint.test.js`. Testes de renderização não substituem inspeção no navegador. A validação registrada em [situação da implementação](../docs/implementacao.md#evidências-da-revisão-de-14112026) documenta o que foi observado, sem afirmar cobertura de código de 100%.
+Os testes de cálculo estão em `tests/portfolio.test.js` e `tests/goals.test.js`; renderização e estados, em `tests/views.test.js` e `tests/finance.test.js`; serialização/erros, em `tests/api.test.js`; rotas, paginação e campos numéricos, em `tests/routes.test.js`, `tests/pagination.test.js` e `tests/numberInput.test.js`; limites obrigatórios, em `tests/lint.test.js`. Testes de renderização não substituem inspeção no navegador. A validação registrada em [situação da implementação](../docs/implementacao.md) documenta o que foi observado, sem afirmar cobertura de código de 100%.
 
 ### Objetivos financeiros
 
@@ -161,11 +167,14 @@ Links no menu preservam abertura em outra aba e indicam a tela ativa com
 `aria-current`. Voltar/avançar atualiza a tela por `popstate`, fechando o menu
 móvel e diálogos da tela anterior. Repetir a tela atual não duplica o histórico.
 
-Rotas: `/` (visão geral), `/objetivos`, `/ativos`, `/alertas`, `/proventos`,
+Rotas: `/` (visão geral), `/financas`, `/objetivos`, `/ativos`, `/alertas`, `/proventos`,
 `/documentos`, `/fila`, `/relatorios`, `/historico`, `/tesouro` e `/configuracoes`.
 A API serve o HTML do painel nessas rotas para permitir acesso direto e recarga.
 URLs desconhecidas continuam retornando 404; endpoints `/api` e arquivos estáticos
 não usam fallback genérico. Sem sessão, a tela de login preserva o destino da URL.
+O seletor no topo de `Sidebar.jsx` (`aria-label="Espaço pessoal"`) alterna entre
+**Minha carteira** (`/`) e **Minhas finanças** (`/financas`), mantendo o item ativo
+com `aria-current="page"` e atualizando o cabeçalho em `Header.jsx`.
 
 O cliente HTTP preserva JSON `null` em respostas bem-sucedidas, inclusive no
 primeiro acesso a `/api/goals`. A tela cria o formulário inicial nesse caso;
@@ -206,3 +215,14 @@ inclusive na fila. Títulos de documentos, notificações e fontes usam reticên
 e tooltip com o texto completo. Mensagens do histórico ficam recolhidas em
 **Ver mensagem**; mensagens e relatórios expandidos preservam as quebras originais
 e permitem rolagem horizontal, sem quebrar linhas automaticamente.
+
+### Finanças pessoais
+
+A tela `features/finance/` (`FinancePage.jsx`, `useFinance.js`,
+`FinanceSummary.jsx`, `FinanceTable.jsx` e `FinanceForm.jsx`) consulta
+`GET /api/finance?month=AAAA-MM` com atualização automática a cada 30 segundos e
+mutações em `/api/finance/entries`. Apresenta totais mensais de entradas, saídas
+e saldo, medidores por categoria (`<meter>`), filtros por busca, tipo e categoria,
+paginação e formulário com `NumberInput` em BRL e sugestões em `<datalist>` a partir
+das categorias padrão e já utilizadas. O livro caixa não soma valores à carteira de
+investimentos.

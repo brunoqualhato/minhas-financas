@@ -1,13 +1,15 @@
-# Minhas Finanças · Carteira de investimentos e alertas no Telegram
+# Minhas Finanças · Carteira de investimentos, finanças pessoais e alertas no Telegram
 
-Acompanhe seus investimentos em um painel privado e receba no Telegram alertas de alta, queda e notícias com resumos de IA local. Importe sua posição da B3, entenda o resultado da carteira e visualize o impacto de oscilações nos seus ativos.
+Acompanhe seus investimentos e seu livro caixa pessoal em reais em um painel privado, com alertas no Telegram, planejamento de objetivos e processamento local por IA (LM Studio ou Ollama). Importe sua posição da B3, entenda o resultado da carteira e registre entradas e saídas por comando, texto livre, áudio, foto ou documento.
 
 ## O que o projeto faz
 
-- **Organiza sua carteira:** posições, quantidades, preço médio, listas e importação B3 por planilha ou CSV.
+- **Organiza sua carteira:** posições, quantidades, preço médio, listas e importação B3 por planilha ou CSV, com comparativo de impacto após cada importação.
+- **Controla finanças pessoais em BRL:** livro caixa mensal separado da carteira, com entradas, saídas, categorias livres, totais por categoria, filtros, paginação e registro pelo painel ou Telegram.
+- **Planeja objetivos financeiros:** projeção de meta e prazo com base no patrimônio cotado, saldos manuais, rentabilidade mensal ou percentual do CDI, proventos e histórico de aportes.
 - **Monitora o mercado:** cotações, proventos, datas de eventos e taxas do Tesouro Direto, conforme a cobertura das fontes.
 - **Envia alertas contextualizados:** preço atual/anterior, variação, valor da sua posição e impacto estimado; links de notícias aparecem em botões no Telegram.
-- **Resume notícias e documentos com IA local:** fatos com evidências, pontos de atenção e interpretações identificadas, usando LM Studio ou Ollama.
+- **Processa documentos e mídias com IA local:** resumos de notícias e documentos de investimentos com evidências literais e extração local de lançamentos financeiros a partir de texto, áudio, fotos e PDF/TXT/CSV (sem envio de dados à nuvem além do transporte pelo Telegram).
 - **Ajuda a entender os números:** concentração, cobertura de dados, recuperação de perdas e simulação de queda no maior ativo, além de relatórios e histórico de entregas.
 
 É um monitor pessoal, hospedado por você, com uma conta proprietária. Não executa ordens nem se conecta à corretora. O Telegram recebe notificações; o painel concentra o cadastro, as análises e as configurações.
@@ -20,21 +22,23 @@ Repositório: [brunoqualhato/minhas-financas](https://github.com/brunoqualhato/m
 
 ## Documentação
 
-| Documento                                                 | Conteúdo                                                        |
-| --------------------------------------------------------- | --------------------------------------------------------------- |
-| [Arquitetura](docs/arquitetura.md)                        | Serviços, persistência, filas, agendamentos, API e segurança    |
-| [Situação da implementação](docs/implementacao.md)        | Funcionalidades disponíveis, limites e pendências               |
-| [Frontend](frontend/README.md)                            | Desenvolvimento, componentes, cálculos e verificações do painel |
-| [Correções e validações](docs/plano-correcoes-revisao.md) | Registro da revisão, dashboard e atualização dos containers     |
-| [Requisitos originais](docs/requisitos-originais.md)      | Referência histórica; o escopo pessoal atual prevalece          |
-
-Veja também [Finanças pessoais pelo Telegram](docs/financas.md): entradas, saídas, categorias e análise local de texto, documentos, fotos e áudio com confirmação.
+| Documento                                                 | Conteúdo                                                                                  |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [Finanças pessoais](docs/financas.md)                     | Entradas, saídas, categorias, bot no Telegram, OCR local e transcrição de áudio           |
+| [Arquitetura](docs/arquitetura.md)                        | Serviços, persistência, filas, agendamentos, API e segurança                              |
+| [Situação da implementação](docs/implementacao.md)        | Funcionalidades disponíveis, limites e pendências                                         |
+| [Frontend](frontend/README.md)                            | Desenvolvimento, componentes, rotas, paginação, cálculos e verificações do painel         |
+| [Correções e validações](docs/plano-correcoes-revisao.md) | Registro da revisão, dashboard e atualização dos containers                               |
+| [Requisitos originais](docs/requisitos-originais.md)      | Referência histórica; o escopo pessoal atual prevalece                                    |
 
 ## Funcionalidades do painel
 
-| Tela            | O que oferece                                                                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Visão geral     | Patrimônio em BRL, custo informado, resultado, variação diária e cobertura dos dados; seis gráficos e consulta interativa nos históricos |
+O seletor no topo da barra lateral (**Espaço pessoal**) alterna entre **Minha carteira** e **Minhas finanças**, com navegação direta por URL em todas as telas e paginação nas tabelas e listagens.
+
+| Tela                  | O que oferece                                                                                                                                                              |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Minhas finanças       | Livro caixa mensal em BRL (`/financas`), separado da carteira: entradas, saídas, saldo do mês, gastos por categoria, busca/filtros, paginação e registro manual ou via bot |
+| Visão geral           | Patrimônio em BRL, custo informado, resultado, variação diária e cobertura dos dados; seis gráficos e consulta interativa nos históricos                                   |
 | Objetivos financeiros | Meta em reais, prazo e progresso em destaque, campos em BRL, cenários, CDI/taxa mensal, proventos, histórico de aportes e comparativo automático após importações |
 | Meus ativos     | Cadastro, edição, listas, quantidade, preço médio e importação B3 `.xlsx`/`.csv`; até 50 ativos pela API                                 |
 | Meus alertas    | Perfil automático de preço/notícias, preço acima/abaixo, alta/queda diária, oscilação absoluta e extremos de 52 semanas; pausa e rearme                                       |
@@ -170,6 +174,9 @@ Infraestrutura, origem/cookie, demonstração e lista de origens de IA autorizad
 | `OLLAMA_URL`, `OLLAMA_MODEL`                                 | Instância e modelo instalado do Ollama                                                     |
 | `AI_TIMEOUT_SECONDS`                                         | Prazo inicial do gateway, padrão 180 s; combinado com o limite da fila                     |
 | `AI_ALLOWED_ORIGINS`                                         | Origens extras de gateways autorizados, separadas por vírgula, sem caminho                 |
+| `WHISPER_CLI`                                                | Binário `whisper-cli` (no PATH ou caminho absoluto) para transcrição local de áudio        |
+| `WHISPER_MODEL`                                              | Caminho do modelo multilíngue `ggml` do whisper.cpp usado pelo bot fora do Docker de mídia |
+| `WHISPER_MODELS_DIR`                                         | Pasta externa com `ggml-base.bin` montada em `/models` ao usar `compose.media.yaml`        |
 | `DEMO_MODE`                                                  | Na API/worker, exemplos locais; bloqueia despacho, coleta e testes de integração reais     |
 
 ### Telegram
@@ -187,7 +194,9 @@ Infraestrutura, origem/cookie, demonstração e lista de origens de IA autorizad
 
 O bot lê o token ao iniciar, usa long polling e não remove webhook existente: se houver um, a inicialização é interrompida. Mantenha uma instância do bot. Apenas o chat privado vinculado acessa a carteira.
 
-Comandos: `/cotacao PETR4`, `/carteira`, `/proventos`, `/tesouro`, `/resumo`, `/alertas`, `/pausar`, `/retomar` e `/sair`. O último remove o vínculo, preservando carteira e histórico.
+Comandos da carteira e controle: `/cotacao PETR4`, `/carteira`, `/proventos`, `/tesouro`, `/resumo`, `/alertas`, `/pausar`, `/retomar` e `/sair`. O último remove o vínculo, preservando carteira e histórico.
+
+Comandos e mídia de finanças pessoais: `/financas [AAAA-MM]`, `/extrato [AAAA-MM]`, `/categorias`, `/entrada`, `/saida`, `/editar`, `/excluir`, `/pendentes`, `/confirmar ID` e `/cancelar ID`, além de envio direto de texto livre, áudio/voz, fotos e PDF/TXT/CSV com confirmação explícita antes de salvar. Para transcrição de áudio e OCR no Docker, consulte [Finanças pessoais pelo Telegram](docs/financas.md).
 
 No Telegram, `/resumo`, `/carteira` e relatórios agendados mostram totais, até três maiores oscilações diárias das posições em BRL e até três próximos pagamentos. O relatório completo permanece no painel. Valores usam formato brasileiro e horários seguem o fuso do proprietário, com indicação do deslocamento UTC. `/proventos` lista até 12 próximos pagamentos de posições com quantidade positiva; elegibilidade não é verificada. Alertas e notícias usam textos compactos e mantêm a fonte em botão. Mensagens que excedem o limite são cortadas por linha, com indicação de detalhes no painel.
 
@@ -219,7 +228,7 @@ No painel, selecione provedor, URL, ID exato do modelo e, se necessário, chave 
 
 Use a porta real configurada no servidor. As origens locais padrão autorizam LM Studio nas portas 1234/1235 e Ollama em 11434, nos hosts `localhost`, `127.0.0.1`, `[::1]` e `host.docker.internal`. As origens definidas no ambiente para os gateways também são autorizadas. Para outro servidor sob seu controle, configure `AI_ALLOWED_ORIGINS` e recrie API/worker. URLs aceitam HTTP(S), sem credenciais, query ou fragmento; caminho vazio ou `/v1` no LM Studio e vazio no Ollama. Não são seguidos redirecionamentos nem proxies de ambiente.
 
-**Testar conexão** consulta modelos, sem enviar documentos ou gerar texto; não garante carregamento do modelo nem suporte à saída estruturada. Resumos usam JSON validado e evidências literais do texto; isso não garante a correção semântica das conclusões. PDF protegido ou sem texto precisa de tratamento externo; não há OCR. O limite de upload é 10 MB, extraindo até 80 páginas com sinalização de conteúdo incompleto.
+**Testar conexão** consulta modelos, sem enviar documentos ou gerar texto; não garante carregamento do modelo nem suporte à saída estruturada. Resumos e extrações financeiras usam JSON validado e evidências literais do texto; isso não garante a correção semântica das conclusões. Nos **Documentos de investimentos**, PDF protegido ou sem texto precisa de tratamento externo (não há OCR); nas **Finanças pessoais pelo Telegram**, fotos e páginas de PDF sem texto usam OCR local com Tesseract e áudios usam FFmpeg + whisper.cpp quando habilitados (detalhes e limites em [Finanças pessoais](docs/financas.md)). O limite de upload é 10 MB, extraindo até 80 páginas com sinalização de conteúdo incompleto nos documentos da carteira.
 
 No assistente CLI, **Desativar IA** deixa ambos os modelos vazios. Se já houver configuração no banco, ela continua prevalecendo sobre o `.env`.
 
