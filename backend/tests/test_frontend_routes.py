@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 
-@pytest.mark.parametrize("path", ["/", "/objetivos", "/ativos", "/alertas", "/proventos", "/documentos",
+@pytest.mark.parametrize("path", ["/", "/financas", "/objetivos", "/ativos", "/alertas", "/proventos", "/documentos",
                                   "/fila", "/relatorios", "/historico", "/tesouro", "/configuracoes"])
 def test_direct_frontend_routes_serve_spa(path, tmp_path, monkeypatch):
     main = importlib.import_module("app.main")

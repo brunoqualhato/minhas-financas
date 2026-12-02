@@ -10,6 +10,7 @@ os.environ["AI_PROVIDER"] = "lmstudio"
 os.environ["LM_STUDIO_MODEL"] = ""
 os.environ["LM_STUDIO_API_KEY"] = ""
 os.environ["OLLAMA_MODEL"] = ""
+os.environ["OLLAMA_URL"] = "http://localhost:11434"
 
 import pytest
 from fastapi.testclient import TestClient

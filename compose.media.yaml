@@ -1,0 +1,15 @@
+# Uso: docker compose -f compose.yaml -f compose.media.yaml --profile telegram ...
+services:
+  bot:
+    image: telegram-money:media
+    build:
+      context: .
+      dockerfile: Dockerfile.media
+    environment:
+      WHISPER_CLI: /usr/local/bin/whisper-cli
+      WHISPER_MODEL: /models/ggml-base.bin
+    volumes:
+      - type: bind
+        source: ${WHISPER_MODELS_DIR:?Defina WHISPER_MODELS_DIR com a pasta dos modelos locais}
+        target: /models
+        read_only: true

@@ -15,6 +15,7 @@ from .routers import (
     events,
     integrations,
     goals,
+    finance,
     notifications,
     portfolio,
     queue,
@@ -77,6 +78,7 @@ app.include_router(reports.router)
 app.include_router(integrations.router)
 app.include_router(queue.router)
 app.include_router(goals.router)
+app.include_router(finance.router)
 
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if (frontend_dist / "assets").is_dir():
@@ -94,7 +96,7 @@ def index():
 
 # Rotas explícitas do painel; URLs desconhecidas e rotas da API continuam retornando 404.
 for page_path in (
-    "/objetivos", "/ativos", "/alertas", "/proventos", "/documentos", "/fila",
+    "/financas", "/objetivos", "/ativos", "/alertas", "/proventos", "/documentos", "/fila",
     "/relatorios", "/historico", "/tesouro", "/configuracoes",
 ):
     app.add_api_route(page_path, index, methods=["GET"], include_in_schema=False)

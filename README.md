@@ -28,6 +28,8 @@ Repositório: [brunoqualhato/minhas-financas](https://github.com/brunoqualhato/m
 | [Correções e validações](docs/plano-correcoes-revisao.md) | Registro da revisão, dashboard e atualização dos containers     |
 | [Requisitos originais](docs/requisitos-originais.md)      | Referência histórica; o escopo pessoal atual prevalece          |
 
+Veja também [Finanças pessoais pelo Telegram](docs/financas.md): entradas, saídas, categorias e análise local de texto, documentos, fotos e áudio com confirmação.
+
 ## Funcionalidades do painel
 
 | Tela            | O que oferece                                                                                                                            |

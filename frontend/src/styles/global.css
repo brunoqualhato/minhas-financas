@@ -2332,3 +2332,16 @@ dialog::backdrop {
 .workspace {
   flex-shrink: 0;
 }
+
+.workspace select {
+  width: 100%;
+  color: #dde6d6;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.workspace select option {
+  color: #27362c;
+  background: white;
+}

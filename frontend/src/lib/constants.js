@@ -43,6 +43,7 @@ export const STATUS = {
   cancelled: "Cancelado",
 };
 export const NAV = [
+  ["finance", "Minhas finanças", Wallet],
   ["overview", "Visão geral", LayoutDashboard],
   ["goals", "Objetivos financeiros", Target],
   ["assets", "Meus ativos", Wallet],

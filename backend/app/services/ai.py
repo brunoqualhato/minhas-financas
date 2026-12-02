@@ -41,7 +41,7 @@ def _post(client, url, timeout, **options):
     return asyncio.run(_post_with_deadline(url, timeout, options))
 
 
-def complete_json(messages, client=None, db=None, timeout=None):
+def complete_json(messages, client=None, db=None, timeout=None, payload_model=SummaryPayload):
     if settings().demo_mode:
         raise GatewayError("Demonstração não envia documentos a gateways reais.")
     ai_provider = get_app_setting("ai_provider", settings().ai_provider, db=db)
@@ -70,7 +70,7 @@ def complete_json(messages, client=None, db=None, timeout=None):
                         "json_schema": {
                             "name": "financial_summary",
                             "strict": True,
-                            "schema": SummaryPayload.model_json_schema(),
+                            "schema": payload_model.model_json_schema(),
                         },
                     },
                 },
@@ -91,7 +91,7 @@ def complete_json(messages, client=None, db=None, timeout=None):
                 json={
                     "model": model,
                     "stream": False,
-                    "format": SummaryPayload.model_json_schema(),
+                    "format": payload_model.model_json_schema(),
                     "options": {"temperature": 0},
                     "messages": messages,
                 },
@@ -102,7 +102,7 @@ def complete_json(messages, client=None, db=None, timeout=None):
                 raise ValueError("Resposta truncada pelo provedor de IA")
             content = payload["message"]["content"]
         # Validação local é necessária mesmo com structured output habilitado no servidor.
-        return SummaryPayload.model_validate(json.loads(content)).model_dump()
+        return payload_model.model_validate(json.loads(content)).model_dump()
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         provider = "LM Studio" if ai_provider == "lmstudio" else "Ollama"

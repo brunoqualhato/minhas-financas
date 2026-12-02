@@ -1,11 +1,4 @@
-import {
-  ChevronDown,
-  LogOut,
-  Settings,
-  ShieldCheck,
-  Wallet,
-  Landmark,
-} from "lucide-react";
+import { LogOut, Settings, ShieldCheck, Wallet, Landmark } from "lucide-react";
 import Logo from "../Logo.jsx";
 import IconButton from "../ui/IconButton.jsx";
 import { PAGE_PATHS, followPage } from "../../lib/routes.js";
@@ -21,6 +14,8 @@ export default function Sidebar({
   setMe,
   setError,
 }) {
+  const finances = page === "finance";
+  const navigation = NAV.filter(([key]) => (key === "finance") === finances);
   return (
     <aside className={`sidebar ${mobile ? "open" : ""}`}>
       <Logo />
@@ -29,14 +24,20 @@ export default function Sidebar({
           <Wallet size={18} />
         </span>
         <div>
-          <strong>Minha carteira</strong>
+          <select
+            aria-label="Espaço pessoal"
+            value={finances ? "finance" : "overview"}
+            onChange={(event) => navigate(event.target.value)}
+          >
+            <option value="overview">Minha carteira</option>
+            <option value="finance">Minhas finanças</option>
+          </select>
           <small>Espaço pessoal</small>
         </div>
-        <ChevronDown size={15} />
       </div>
       <div className="nav-label">ACOMPANHAMENTO</div>
       <nav aria-label="Menu principal">
-        {NAV.map(([key, label, Icon]) => (
+        {navigation.map(([key, label, Icon]) => (
           <a
             key={key}
             href={PAGE_PATHS[key]}
@@ -51,15 +52,17 @@ export default function Sidebar({
             )}
           </a>
         ))}
-        <a
-          href={PAGE_PATHS.treasury}
-          aria-current={page === "treasury" ? "page" : undefined}
-          className={page === "treasury" ? "selected" : ""}
-          onClick={(event) => followPage(event, "treasury", navigate)}
-        >
-          <Landmark size={19} />
-          Tesouro Direto
-        </a>
+        {!finances && (
+          <a
+            href={PAGE_PATHS.treasury}
+            aria-current={page === "treasury" ? "page" : undefined}
+            className={page === "treasury" ? "selected" : ""}
+            onClick={(event) => followPage(event, "treasury", navigate)}
+          >
+            <Landmark size={19} />
+            Tesouro Direto
+          </a>
+        )}
       </nav>
       <div className="sidebar-bottom">
         <div className="private-note">

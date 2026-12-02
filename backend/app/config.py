@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     ai_allowed_origins: str = ""
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = ""
+    whisper_cli: str = "whisper-cli"
+    whisper_model: str = ""
     demo_mode: bool = False
 
     @property

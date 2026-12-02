@@ -12,7 +12,10 @@ import QueuePage from "../features/queue/QueuePage.jsx";
 
 import GoalsPage from "../features/goals/GoalsPage.jsx";
 
+import FinancePage from "../features/finance/FinancePage.jsx";
+
 const PAGES = {
+  finance: FinancePage,
   goals: GoalsPage,
   assets: AssetsPage,
   alerts: AlertsPage,
@@ -70,6 +73,8 @@ export default function PageContent(props) {
             <p>
               {
                 {
+                  finance:
+                    "Registre pelo Telegram. Acompanhe entradas, saídas e categorias por aqui.",
                   goals:
                     "Planeje sua meta e acompanhe como os aportes mudam o prazo.",
                   assets: "Os investimentos que merecem a sua atenção.",

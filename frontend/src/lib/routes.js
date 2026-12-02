@@ -1,5 +1,6 @@
 export const PAGE_PATHS = {
   overview: "/",
+  finance: "/financas",
   goals: "/objetivos",
   assets: "/ativos",
   alerts: "/alertas",

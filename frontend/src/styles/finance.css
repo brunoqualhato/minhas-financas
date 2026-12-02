@@ -1,0 +1,124 @@
+.finance-page {
+  display: grid;
+  gap: 22px;
+}
+.finance-telegram {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 26px;
+  border: 1px solid #d0dfc3;
+  border-radius: 14px;
+  background: #edf4e6;
+  color: var(--green);
+}
+.finance-telegram > svg {
+  flex-shrink: 0;
+}
+.finance-telegram h2 {
+  margin: 0 0 10px;
+}
+.finance-telegram p {
+  line-height: 1.7;
+}
+.finance-telegram code {
+  display: inline-block;
+  padding: 9px;
+  border-radius: 6px;
+  background: #ffffff90;
+  overflow-wrap: anywhere;
+}
+.finance-toolbar,
+.finance-filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.finance-toolbar .field,
+.finance-filters .field {
+  margin: 0;
+}
+.finance-toolbar > .field {
+  margin-right: auto;
+}
+.finance-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.finance-summary section {
+  padding: 24px;
+}
+.finance-summary strong {
+  display: block;
+  margin-top: 12px;
+  font-size: clamp(20px, 2.4vw, 30px);
+}
+.finance-income {
+  color: #236a46;
+}
+.finance-expense {
+  color: #a34135;
+}
+.finance-panel {
+  padding: 24px;
+  min-width: 0;
+}
+.finance-panel h2 {
+  margin: 0 0 10px;
+}
+.finance-panel > p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.finance-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 30px;
+}
+.finance-categories > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.finance-categories meter {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--green);
+}
+.finance-table-scroll {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+.finance-table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.finance-table th,
+.finance-table td {
+  padding: 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.finance-table small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.finance-table td:nth-last-child(2) {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .finance-summary,
+  .finance-categories {
+    grid-template-columns: 1fr;
+  }
+  .finance-telegram {
+    flex-wrap: wrap;
+    padding: 20px;
+  }
+  .finance-filters > .field {
+    width: 100%;
+  }
+}

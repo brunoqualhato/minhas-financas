@@ -3,6 +3,7 @@ import IconButton from "../ui/IconButton.jsx";
 
 export default function Header({
   title,
+  page,
   mobile,
   setMobile,
   navigate,
@@ -19,7 +20,7 @@ export default function Header({
         >
           <Menu size={20} />
         </IconButton>
-        <span>Minha carteira</span>
+        <span>{page === "finance" ? "Minhas finanças" : "Minha carteira"}</span>
         <ChevronRight size={14} />
         <strong>{title}</strong>
       </div>

@@ -183,3 +183,11 @@ class ContributionInput(Input):
     reference: str = Field(min_length=1, max_length=80)
     amount: Decimal = Field(gt=0, le=1_000_000_000, decimal_places=2)
     paid_on: date
+
+
+class FinanceInput(Input):
+    kind: Literal["entrada", "saida"]
+    amount: Decimal = Field(gt=0, le=999_999_999, decimal_places=2)
+    category: str = Field(min_length=1, max_length=60)
+    description: str = Field(min_length=1, max_length=200)
+    occurred_on: date
